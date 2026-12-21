@@ -20,21 +20,21 @@ frontend) can build against it without reading the stub bodies.
 
 ## Module → issue map
 
-| Module | Entrypoints | Suggested issues |
-| --- | --- | --- |
-| `admin` | `initialize`, `token`, `set_admin`, `set_deposit_cap`, `set_min_deposit`, `set_early_withdraw_penalty_bps`, `set_penalty_recipient`, `set_min_lock_period`, `upgrade` | init guard, token config, admin rotation, deposit cap, minimum deposit, early-withdrawal penalty + recipient + minimum lock period, contract upgrade |
-| `storage` | TTL + accessors | storage helpers, TTL tuning, id allocation |
-| `flexible` | `deposit`, `withdraw`, `get_account` | one issue each |
-| `recurring` | `setup`, `execute`, `cancel`, `get` | recurring wallet deposits |
-| `locked` | `create`, `top_up`, `withdraw`, `early_withdraw`, `plan` | create + time-lock enforcement, top-up, withdraw, early partial withdrawal |
-| `goal` | `create`, `contribute`, `claim`, `set_auto_renew`, `goal` | create, contribute + milestone, claim, auto-renewal |
-| `group` | `create`, `join`, `contribute`, `close`, `payout_equal` | one issue each |
-| `group_split` | `set_shares`, `settle` | shares validation, weighted settlement |
-| `multisig` | `request_withdrawal`, `approve_withdrawal`, `reject_withdrawal` | threshold-approved group withdrawals |
-| `voting` | `set_voting_period`, `propose`, `vote`, `execute`, `proposal` | proposal creation, voting period, execution |
-| `interest` | `set_rate`, `rate_bps`, `set_frequency`, `frequency`, `deposit`, `withdraw`, `claim`, `get_account`, `accrued` | rate + frequency config, deposit/withdraw, lazy compound accrual |
-| `events` | typed publishers | one issue per event topic |
-| `test` | integration tests | one issue per `#[ignore]`d test |
+| Module        | Entrypoints                                                                                                                                                           | Suggested issues                                                                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin`       | `initialize`, `token`, `set_admin`, `set_deposit_cap`, `set_min_deposit`, `set_early_withdraw_penalty_bps`, `set_penalty_recipient`, `set_min_lock_period`, `upgrade` | init guard, token config, admin rotation, deposit cap, minimum deposit, early-withdrawal penalty + recipient + minimum lock period, contract upgrade |
+| `storage`     | TTL + accessors                                                                                                                                                       | storage helpers, TTL tuning, id allocation                                                                                                           |
+| `flexible`    | `deposit`, `withdraw`, `get_account`                                                                                                                                  | one issue each                                                                                                                                       |
+| `recurring`   | `setup`, `execute`, `cancel`, `get`                                                                                                                                   | recurring wallet deposits                                                                                                                            |
+| `locked`      | `create`, `top_up`, `withdraw`, `early_withdraw`, `plan`                                                                                                              | create + time-lock enforcement, top-up, withdraw, early partial withdrawal                                                                           |
+| `goal`        | `create`, `contribute`, `claim`, `set_auto_renew`, `goal`                                                                                                             | create, contribute + milestone, claim, auto-renewal                                                                                                  |
+| `group`       | `create`, `join`, `contribute`, `close`, `payout_equal`                                                                                                               | one issue each                                                                                                                                       |
+| `group_split` | `set_shares`, `settle`                                                                                                                                                | shares validation, weighted settlement                                                                                                               |
+| `multisig`    | `request_withdrawal`, `approve_withdrawal`, `reject_withdrawal`                                                                                                       | threshold-approved group withdrawals                                                                                                                 |
+| `voting`      | `set_voting_period`, `propose`, `vote`, `execute`, `proposal`                                                                                                         | proposal creation, voting period, execution                                                                                                          |
+| `interest`    | `set_rate`, `rate_bps`, `set_frequency`, `frequency`, `deposit`, `withdraw`, `claim`, `get_account`, `accrued`                                                        | rate + frequency config, deposit/withdraw, lazy compound accrual                                                                                     |
+| `events`      | typed publishers                                                                                                                                                      | one issue per event topic                                                                                                                            |
+| `test`        | integration tests                                                                                                                                                     | one issue per `#[ignore]`d test                                                                                                                      |
 
 ## Layout
 
@@ -108,13 +108,13 @@ SOURCE_ACCOUNT=alice ./scripts/deploy_testnet.sh
 script wraps native XLM as the vault's token, since it's always available on
 testnet with no setup. Env vars:
 
-| Var | Required | Default | Purpose |
-| --- | --- | --- | --- |
-| `SOURCE_ACCOUNT` | yes | — | Identity that deploys, pays fees, and becomes admin unless overridden. |
-| `ADMIN_ACCOUNT` | no | `SOURCE_ACCOUNT`'s address | Address set as the vault admin. |
-| `TOKEN_CONTRACT_ID` | no | — | Use an already-deployed SEP-41 token instead of wrapping an asset. |
-| `TEST_ASSET` | no | `native` | Classic asset to wrap as the vault's token, as `CODE:ISSUER`. |
-| `STELLAR_NETWORK` | no | `testnet` | Network passed to the Stellar CLI. |
+| Var                 | Required | Default                    | Purpose                                                                |
+| ------------------- | -------- | -------------------------- | ---------------------------------------------------------------------- |
+| `SOURCE_ACCOUNT`    | yes      | —                          | Identity that deploys, pays fees, and becomes admin unless overridden. |
+| `ADMIN_ACCOUNT`     | no       | `SOURCE_ACCOUNT`'s address | Address set as the vault admin.                                        |
+| `TOKEN_CONTRACT_ID` | no       | —                          | Use an already-deployed SEP-41 token instead of wrapping an asset.     |
+| `TEST_ASSET`        | no       | `native`                   | Classic asset to wrap as the vault's token, as `CODE:ISSUER`.          |
+| `STELLAR_NETWORK`   | no       | `testnet`                  | Network passed to the Stellar CLI.                                     |
 
 ---
 
@@ -142,10 +142,12 @@ stellar contract invoke \
 ### Lifecycle
 
 #### `initialize(admin: Address, token: Address) -> Result<(), Error>`
+
 - **Auth:** none enforced by the contract; call once, immediately after
   deploy, from your deploy pipeline's identity.
 - **Errors:** `AlreadyInitialized` if called a second time.
 - **Events:** [`init`](#init).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- initialize \
@@ -154,127 +156,152 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
 ```
 
 #### `token() -> Result<Address, Error>`
+
 - **Auth:** none (read-only).
 - **Errors:** `NotInitialized`.
 - **Events:** none.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- token
 ```
 
 #### `set_admin(new_admin: Address) -> Result<(), Error>`
+
 - **Auth:** current admin.
 - **Errors:** `NotInitialized`, `Unauthorized` if the caller is not the
   current admin.
 - **Events:** [`admin_set`](#admin_set).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- set_admin --new_admin GNEWADMIN...ADDRESS
 ```
 
 #### `deposit_cap() -> i128`
+
 - **Auth:** none (read-only).
 - **Returns:** the current per-account deposit cap, in token stroops. `0`
   means unlimited (the default before `set_deposit_cap` is ever called).
 - **Errors:** none.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- deposit_cap
 ```
 
 #### `set_deposit_cap(cap: i128) -> Result<(), Error>`
+
 - **Auth:** current admin.
 - **Errors:** `NotInitialized`, `InvalidAmount` if `cap < 0`.
 - Takes effect immediately — the next `deposit` call is checked against the
   new value.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- set_deposit_cap --cap 1000000000
 ```
 
 #### `min_deposit() -> i128`
+
 - **Auth:** none (read-only).
 - **Returns:** the current minimum deposit amount, in token stroops. `0`
   means no minimum (the default before `set_min_deposit` is ever called).
 - **Errors:** none.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- min_deposit
 ```
 
 #### `set_min_deposit(min: i128) -> Result<(), Error>`
+
 - **Auth:** current admin.
 - **Errors:** `NotInitialized`, `InvalidAmount` if `min < 0`.
 - Takes effect immediately — the next `deposit` call is checked against the
   new value. Guards against dust deposits that waste storage.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- set_min_deposit --min 10000000
 ```
 
 #### `early_withdraw_penalty_bps() -> u32`
+
 - **Auth:** none (read-only).
 - **Errors:** none.
 - The penalty charged on an early locked withdrawal, in basis points (1/100
   of a percent). Defaults to `0` (no penalty) before
   `set_early_withdraw_penalty_bps` is ever called.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- early_withdraw_penalty_bps
 ```
 
 #### `set_early_withdraw_penalty_bps(bps: u32) -> Result<(), Error>`
+
 - **Auth:** current admin.
 - **Errors:** `NotInitialized`, `InvalidParameters` if `bps > 10_000` (a
   penalty above 100%).
 - Takes effect immediately — the next `locked_early_withdraw` call is
   charged the new rate. `0` disables the penalty.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- set_early_withdraw_penalty_bps --bps 500
 ```
 
 #### `penalty_recipient() -> Result<Address, Error>`
+
 - **Auth:** none (read-only).
 - **Errors:** `NotInitialized` if neither a recipient nor an admin is set.
 - The address that receives early-withdrawal penalties. Defaults to the
   current admin until `set_penalty_recipient` is called.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- penalty_recipient
 ```
 
 #### `set_penalty_recipient(recipient: Address) -> Result<(), Error>`
+
 - **Auth:** current admin.
 - **Errors:** `NotInitialized`.
 - Sets the address that receives early-withdrawal penalties.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- set_penalty_recipient --recipient GTREASURY...ADDRESS
 ```
 
 #### `min_lock_period() -> u64`
+
 - **Auth:** none (read-only).
 - **Errors:** none.
 - The minimum time, in seconds, a locked plan must have been locked before a
   penalized early withdrawal is allowed. Defaults to `0` (no minimum) before
   `set_min_lock_period` is ever called.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- min_lock_period
 ```
 
 #### `set_min_lock_period(seconds: u64) -> Result<(), Error>`
+
 - **Auth:** current admin.
 - **Errors:** `NotInitialized`.
 - Takes effect immediately — the next `locked_early_withdraw` call is checked
   against the new value. `0` disables the minimum.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- set_min_lock_period --seconds 604800
 ```
 
 #### `upgrade(caller: Address, new_wasm_hash: BytesN<32>) -> Result<(), Error>`
+
 - **Auth:** current admin.
 - **Errors:** `NotInitialized`, `Unauthorized` if the caller is not the
   current admin.
@@ -296,6 +323,7 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   [upgrade safety checklist](../UPGRADE_CHECKLIST.md), which covers storage
   layout compatibility, entrypoint (selector) collisions and initialization.
 - **Events:** [`upgraded`](#upgraded).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- upgrade --caller GADMIN...ADDRESS --new_wasm_hash <64-char-hex-hash>
@@ -304,6 +332,7 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
 ### Flexible savings — deposit / withdraw any time
 
 #### `deposit(from: Address, amount: i128) -> Result<(), Error>`
+
 - **Auth:** `from`.
 - **Errors:** `InvalidAmount` if `amount <= 0`, `NotInitialized`,
   `DepositCapExceeded` if the admin-configured per-account cap
@@ -311,29 +340,158 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   balance would exceed it, `Overflow` if the resulting balance would not
   fit in `i128`.
 - **Events:** [`deposit`](#deposit).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- deposit --from GALICE...ADDRESS --amount 1000000000
 ```
 
 #### `withdraw(owner: Address, amount: i128) -> Result<(), Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `NotFound` if no account exists for `owner`, `InvalidAmount`,
   `InsufficientBalance` if `amount` exceeds the account balance, `Overflow`
   (defensive; unreachable in practice since the balance check runs first).
 - **Events:** [`withdraw`](#withdraw).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- withdraw --owner GALICE...ADDRESS --amount 500000000
 ```
 
 #### `get_account(owner: Address) -> Result<FlexibleAccount, Error>`
+
 - **Auth:** none (read-only).
 - **Errors:** `NotFound`.
 - **Events:** none.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- get_account --owner GALICE...ADDRESS
+```
+
+### Delegation — authorize others to manage savings
+
+An owner can grant a **delegation** to a delegate address with a
+`PermissionLevel` (`ViewOnly`, `Deposit`, or `Full`) and an optional expiry
+timestamp. The delegate can then perform savings actions on the owner's
+account within their permission level until the delegation is revoked or
+expires.
+
+#### Permission model
+
+`PermissionLevel` is ordered `ViewOnly < Deposit < Full`:
+
+- **ViewOnly** — can read the owner's account via `get_account`; cannot
+  deposit or withdraw.
+- **Deposit** — can deposit into the owner's flexible account (funds come
+  from the delegate's wallet); cannot withdraw.
+- **Full** — can deposit and withdraw. Withdrawals are always sent to the
+  **owner's** wallet, never the delegate's.
+
+#### Guardrails
+
+- Self-delegation is blocked (`Error::InvalidAddress`).
+- Duplicate delegations for the same `(owner, delegate)` pair are blocked
+  (`Error::ConflictingState`); use `update_delegation` to change an
+  existing delegation.
+- Expired delegations are treated as invalid on every delegated action
+  (`Error::OperationExpired`).
+- Delegated withdrawals require `Full` permission and always transfer funds
+  to the owner's address, never the delegate's.
+
+#### `delegate_savings(owner: Address, delegate: Address, level: PermissionLevel, expires_at: Option<u64>) -> Result<(), Error>`
+
+- **Auth:** `owner`.
+- **Errors:** `InvalidAddress` (self-delegation), `ConflictingState`
+  (delegation already exists for this pair), `InvalidTimestamp` (expiry is
+  not strictly in the future), `NotInitialized`, `Paused`.
+- **Events:** [`delegation_granted`](#delegation_granted).
+
+```bash
+stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
+  -- delegate_savings \
+  --owner GALICE...ADDRESS \
+  --delegate GBOB...ADDRESS \
+  --level Full \
+  --expires_at 1798761600
+```
+
+#### `update_delegation(owner: Address, delegate: Address, level: PermissionLevel, expires_at: Option<u64>) -> Result<(), Error>`
+
+- **Auth:** `owner`.
+- **Errors:** `NotFound` (no delegation exists), `InvalidTimestamp`,
+  `NotInitialized`, `Paused`.
+- **Events:** [`delegation_updated`](#delegation_updated).
+
+```bash
+stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
+  -- update_delegation \
+  --owner GALICE...ADDRESS \
+  --delegate GBOB...ADDRESS \
+  --level Deposit \
+  --expires_at null
+```
+
+#### `revoke_delegation(owner: Address, delegate: Address) -> Result<(), Error>`
+
+- **Auth:** `owner`. The delegate immediately loses access.
+- **Errors:** `NotFound`, `NotInitialized`, `Paused`.
+- **Events:** [`delegation_revoked`](#delegation_revoked).
+
+```bash
+stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
+  -- revoke_delegation \
+  --owner GALICE...ADDRESS \
+  --delegate GBOB...ADDRESS
+```
+
+#### `get_delegation(owner: Address, delegate: Address) -> Result<Delegation, Error>`
+
+- **Auth:** none (read-only).
+- **Errors:** `NotFound`.
+- **Events:** none.
+
+```bash
+stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
+  -- get_delegation \
+  --owner GALICE...ADDRESS \
+  --delegate GBOB...ADDRESS
+```
+
+#### `delegated_deposit(delegate: Address, owner: Address, amount: i128) -> Result<(), Error>`
+
+- **Auth:** `delegate`. Funds come from the **delegate's** wallet.
+- **Errors:** `NotFound` (no delegation), `OperationExpired` (delegation
+  expired), `Unauthorized` (level below `Deposit`), `InvalidAmount`,
+  `DepositBelowMinimum`, `DepositCapExceeded`, `Overflow`,
+  `NotInitialized`, `Paused`.
+- **Events:** [`deposit`](#deposit) keyed by the owner.
+
+```bash
+stellar contract invoke --id $CONTRACT_ID --source bob --network testnet \
+  -- delegated_deposit \
+  --delegate GBOB...ADDRESS \
+  --owner GALICE...ADDRESS \
+  --amount 1000000000
+```
+
+#### `delegated_withdraw(delegate: Address, owner: Address, amount: i128) -> Result<(), Error>`
+
+- **Auth:** `delegate`. Funds are always transferred to the **owner's**
+  wallet, never the delegate's.
+- **Errors:** `NotFound` (no delegation or no account), `OperationExpired`
+  (delegation expired), `Unauthorized` (level below `Full`),
+  `InvalidAmount`, `InsufficientBalance`, `Overflow`, `NotInitialized`,
+  `Paused`.
+- **Events:** [`withdraw`](#withdraw) keyed by the owner.
+
+```bash
+stellar contract invoke --id $CONTRACT_ID --source bob --network testnet \
+  -- delegated_withdraw \
+  --delegate GBOB...ADDRESS \
+  --owner GALICE...ADDRESS \
+  --amount 500000000
 ```
 
 ### Recurring deposits
@@ -345,6 +503,7 @@ trigger a due execution; a failed execution does not advance the schedule.
 Monthly intervals are fixed at 30 days.
 
 #### `setup_recurring(owner: Address, amount: i128, frequency: RecurringFrequency) -> Result<u64, Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `InvalidAmount`, `Overflow` if the next timestamp overflows,
   `Paused`, or `EmergencyShutdown`.
@@ -354,6 +513,7 @@ Monthly intervals are fixed at 30 days.
 `RecurringFrequency` is `Daily`, `Weekly`, or `Monthly`.
 
 #### `execute_recurring(owner: Address) -> Result<(), Error>`
+
 - **Auth:** none; permissionless.
 - **Errors:** `NotFound` if no schedule exists, `TimeWindowNotOpen` if it is
   not due yet, `InsufficientBalance` if the wallet balance is too low, plus
@@ -362,11 +522,13 @@ Monthly intervals are fixed at 30 days.
 - **Events:** [`RecurringDepositExecuted`](#recurringdepositexecuted).
 
 #### `cancel_recurring(owner: Address) -> Result<(), Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `NotFound` if no schedule exists.
 - **Events:** none.
 
 #### `recurring_deposit(owner: Address) -> Option<RecurringDeposit>`
+
 - **Auth:** none (read-only).
 - **Events:** none.
 
@@ -378,6 +540,7 @@ automated) but always pays the owner. A rule is one-shot and can be
 cancelled at any time.
 
 `WithdrawalCondition` is one of:
+
 - `PriceAbove(asset: Address, threshold: i128)` — the configured oracle's
   `price(asset)` must be strictly greater than `threshold`.
 - `AfterDate(timestamp: u64)` — the ledger timestamp must be `>= timestamp`.
@@ -385,14 +548,17 @@ cancelled at any time.
   greater than `amount`.
 
 #### `set_price_oracle(caller: Address, oracle: Address) -> Result<(), Error>`
+
 - **Auth:** admin. The oracle must expose `price(asset: Address) -> i128`.
 - **Errors:** `NotInitialized`, `Unauthorized`, `Paused`.
 - **Events:** [`price_oracle_set`](#price_oracle_set).
 
 #### `price_oracle() -> Option<Address>`
+
 - **Auth:** none (read-only).
 
 #### `set_withdrawal_condition(owner: Address, condition: WithdrawalCondition, amount: i128) -> Result<(), Error>`
+
 - **Auth:** `owner`. Replaces any existing rule.
 - **Errors:** `InvalidAmount`, `InvalidCondition` (non-positive price
   threshold, negative balance threshold, or a date not in the future),
@@ -401,14 +567,17 @@ cancelled at any time.
 - **Events:** [`withdrawal_condition_set`](#withdrawal_condition_set).
 
 #### `cancel_withdrawal_condition(owner: Address) -> Result<(), Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `NotFound` if no rule is set.
 - **Events:** [`withdrawal_condition_cancelled`](#withdrawal_condition_cancelled).
 
 #### `withdrawal_condition(owner: Address) -> Option<ConditionalWithdrawalRule>`
+
 - **Auth:** none (read-only).
 
 #### `execute_conditional_withdrawal(owner: Address) -> Result<i128, Error>`
+
 - **Auth:** none; permissionless. Funds are always paid to `owner`.
 - **Errors:** `NotFound` (no rule or account), `ConditionNotMet`,
   `OracleUnavailable` if the oracle is missing or its call fails,
@@ -428,6 +597,7 @@ claim order never changes what anyone receives. Owner activity voids any
 attested proof.
 
 #### `setup_inheritance(owner: Address, beneficiaries: Map<Address, u32>, inactivity_period: u64, partial_access_bps: u32, verifier: Option<Address>) -> Result<(), Error>`
+
 - **Auth:** `owner`. Replaces any plan that has no paid-out claims.
 - **Errors:** `InvalidParameters` (no beneficiaries, owner as heir, zero
   period, `partial_access_bps > 10_000`), `InvalidShares` (zero share or
@@ -436,18 +606,22 @@ attested proof.
 - **Events:** `InheritanceSetup`.
 
 #### `cancel_inheritance(owner: Address) -> Result<(), Error>`
+
 - **Auth:** `owner`. **Errors:** `NotFound`. **Events:** `InheritanceCancelled`.
 
 #### `inheritance_check_in(owner: Address) -> Result<(), Error>`
+
 - **Auth:** `owner`. Resets the inactivity clock. **Errors:** `NotFound`.
 
 #### `verify_death_proof(verifier: Address, owner: Address, proof_hash: BytesN<32>) -> Result<(), Error>`
+
 - **Auth:** the plan's `verifier`.
 - **Errors:** `NotFound`, `Unauthorized`, `StillLocked` (inactivity period
   not elapsed), `ConflictingState` (already attested), `Paused`.
 - **Events:** `InheritanceProofVerified`.
 
 #### `claim_inheritance(beneficiary: Address, owner: Address) -> Result<i128, Error>`
+
 - **Auth:** `beneficiary`. Pays everything unlocked and not yet claimed.
 - **Errors:** `NotFound`, `Unauthorized` (not an heir), `StillLocked`,
   `InsufficientBalance` (nothing left to claim), `Paused`.
@@ -455,32 +629,38 @@ attested proof.
 - **Events:** `InheritanceClaimed` on every payout.
 
 #### `inheritance_plan(owner: Address) -> Option<InheritancePlan>` / `inheritance_claimable(owner: Address, beneficiary: Address) -> i128`
+
 - **Auth:** none (read-only).
 
 ### Locked savings — deterministic on-chain time locks
 
 #### `locked_create(owner: Address, amount: i128, unlock_at: u64) -> Result<u64, Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `InvalidAmount`, `InvalidUnlockTime` if `unlock_at <= now`.
 - **Returns:** the new plan id.
 - **Events:** [`locked_created`](#locked_created).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- locked_create --owner GALICE...ADDRESS --amount 2000000000 --unlock_at 1798761600
 ```
 
 #### `locked_top_up(owner: Address, plan_id: u64, amount: i128) -> Result<(), Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `NotFound`, `Unauthorized` if `owner` does not own `plan_id`,
   `InvalidAmount`, `Overflow` if the resulting balance would not fit in
   `i128`.
 - **Events:** [`locked_top_up`](#locked_top_up).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- locked_top_up --owner GALICE...ADDRESS --plan_id 1 --amount 500000000
 ```
 
 #### `locked_withdraw(owner: Address, plan_id: u64, amount: i128) -> Result<(), Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `NotFound`, `Unauthorized`, `InsufficientBalance` (checked
   before `StillLocked` so callers get the more actionable error when both
@@ -488,12 +668,14 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   `Overflow` (defensive; unreachable in practice since the balance check
   runs first).
 - **Events:** [`locked_withdraw`](#locked_withdraw).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- locked_withdraw --owner GALICE...ADDRESS --plan_id 1 --amount 2500000000
 ```
 
 #### `locked_early_withdraw(owner: Address, plan_id: u64, amount: i128) -> Result<(), Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `NotFound`, `Unauthorized`, `InsufficientBalance` if
   over-withdrawing, `TimeWindowNotOpen` if the minimum lock period has not
@@ -509,15 +691,18 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   [`min_lock_period`](#min_lock_period-u64) and
   [`early_withdraw_penalty_bps`](#early_withdraw_penalty_bps-u32).
 - **Events:** [`locked_early_withdraw`](#locked_early_withdraw).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- locked_early_withdraw --owner GALICE...ADDRESS --plan_id 1 --amount 1000000000
 ```
 
 #### `locked_plan(plan_id: u64) -> Result<LockedPlan, Error>`
+
 - **Auth:** none (read-only).
 - **Errors:** `NotFound`.
 - **Events:** none.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- locked_plan --plan_id 1
@@ -534,6 +719,7 @@ to the new plan. Interest is simple interest at the admin's
 reward pool and capped at its balance. No tokens leave the vault.
 
 #### `enable_auto_rollover(owner: Address, plan_id: u64, lock_period: u64) -> Result<(), Error>`
+
 - **Auth:** `owner`.
 - `lock_period` is the new plan's lock length in seconds; `0` reuses the
   original term (`unlock_at - created_at`). Calling again updates the terms.
@@ -542,12 +728,14 @@ reward pool and capped at its balance. No tokens leave the vault.
 - **Events:** [`rollover_enabled`](#rollover_enabled).
 
 #### `disable_auto_rollover(owner: Address, plan_id: u64) -> Result<(), Error>`
+
 - **Auth:** `owner`. Opt-out is only allowed before maturity.
 - **Errors:** `NotFound` (plan or rollover setting), `Unauthorized`,
   `OperationExpired` at or after `unlock_at`, `Paused`.
 - **Events:** [`rollover_disabled`](#rollover_disabled).
 
 #### `execute_rollover(plan_id: u64) -> Result<u64, Error>`
+
 - **Auth:** none; permissionless. The new plan always belongs to the
   original owner.
 - **Errors:** `NotFound` if the plan does not exist or rollover is not
@@ -557,22 +745,26 @@ reward pool and capped at its balance. No tokens leave the vault.
 - **Events:** [`VaultRolledOver`](#vaultrolledover).
 
 #### `rollover_config(plan_id: u64) -> Option<RolloverConfig>`
+
 - **Auth:** none (read-only).
 - **Events:** none.
 
 ### Goal savings — save toward a target with milestones
 
 #### `goal_create(owner: Address, name: String, target_amount: i128) -> Result<u64, Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `InvalidAmount` if `target_amount <= 0`.
 - **Returns:** the new goal id.
 - **Events:** [`goal_created`](#goal_created).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- goal_create --owner GALICE...ADDRESS --name "New laptop" --target_amount 5000000000
 ```
 
 #### `goal_contribute(from: Address, goal_id: u64, amount: i128) -> Result<(), Error>`
+
 - **Auth:** `from`.
 - **Errors:** `NotFound`, `InvalidAmount`.
 - **Note:** contributors share ownership of the goal balance in proportion to
@@ -580,12 +772,14 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   `goal_contributions`.
 - **Events:** [`goal_contribution`](#goal_contribution), plus
   [`goal_reached`](#goal_reached) the call that first crosses `target_amount`.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- goal_contribute --from GALICE...ADDRESS --goal_id 1 --amount 1000000000
 ```
 
 #### `goal_claim(owner: Address, goal_id: u64) -> Result<(), Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `NotFound`, `Unauthorized`, `GoalNotReached` if `reached_at`
   is unset, `SameLedger` if a contribution was made in the current ledger.
@@ -595,32 +789,38 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
 - **Note:** when `auto_renew` is enabled, the goal is restarted instead of
   closed — `saved_amount` resets to 0 and `reached_at` clears, keeping the
   same id, name, and target.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- goal_claim --owner GALICE...ADDRESS --goal_id 1
 ```
 
 #### `goal_set_auto_renew(owner: Address, goal_id: u64, auto_renew: bool) -> Result<(), Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `NotFound`, `Unauthorized`.
 - **Events:** [`goal_auto_renew_set`](#goal_auto_renew_set).
 - **Note:** with `auto_renew` enabled, `goal_claim` restarts the goal rather
   than closing it, so the owner can save toward the same target again.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- goal_set_auto_renew --owner GALICE...ADDRESS --goal_id 1 --auto_renew true
 ```
 
 #### `goal(goal_id: u64) -> Result<Goal, Error>`
+
 - **Auth:** none (read-only).
 - **Errors:** `NotFound`.
 - **Events:** none.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- goal --goal_id 1
 ```
 
 #### `goal_contributions(goal_id: u64) -> Result<Map<Address, i128>, Error>`
+
 - **Auth:** none (read-only).
 - **Errors:** `NotFound`.
 - **Returns:** cumulative contribution amounts by contributor.
@@ -628,58 +828,70 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
 ### Group savings — shared pools, equal payout
 
 #### `group_create(creator: Address, name: String) -> Result<u64, Error>`
+
 - **Auth:** `creator`.
 - **Errors:** none beyond generic validation.
 - **Returns:** the new group id; `creator` is the first member.
 - **Events:** [`group_created`](#group_created).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- group_create --creator GALICE...ADDRESS --name "Vacation fund"
 ```
 
 #### `group_join(member: Address, group_id: u64) -> Result<(), Error>`
+
 - **Auth:** `member`.
 - **Errors:** `NotFound`, `GroupClosed` if the group no longer accepts
   members.
 - **Events:** [`group_joined`](#group_joined).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source bob --network testnet \
   -- group_join --member GBOB...ADDRESS --group_id 1
 ```
 
 #### `group_contribute(member: Address, group_id: u64, amount: i128) -> Result<(), Error>`
+
 - **Auth:** `member`.
 - **Errors:** `NotFound`, `NotAMember` if the caller has not joined,
   `InvalidAmount`.
 - **Events:** [`group_contribution`](#group_contribution).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source bob --network testnet \
   -- group_contribute --member GBOB...ADDRESS --group_id 1 --amount 1000000000
 ```
 
 #### `group_close(creator: Address, group_id: u64) -> Result<(), Error>`
+
 - **Auth:** `creator`.
 - **Errors:** `NotFound`, `Unauthorized` if the caller is not the creator.
 - **Events:** [`group_closed`](#group_closed).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- group_close --creator GALICE...ADDRESS --group_id 1
 ```
 
 #### `group_payout_equal(caller: Address, group_id: u64) -> Result<(), Error>`
+
 - **Auth:** `caller` — permissionless once the group is closed; any account
   can trigger settlement.
 - **Errors:** `NotFound`, `GroupClosed` if the group has not been closed yet.
 - **Events:** [`group_payout`](#group_payout), once per member.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- group_payout_equal --caller GALICE...ADDRESS --group_id 1
 ```
 
 #### `group(group_id: u64) -> Result<Group, Error>`
+
 - **Auth:** none (read-only).
 - **Errors:** `NotFound`.
 - **Events:** none.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- group --group_id 1
@@ -694,23 +906,27 @@ members. Requests expire within 30 days; reaching the threshold transfers the
 requested amount immediately to the saved recipient.
 
 #### `request_withdrawal(requester: Address, group_id: u64, recipient: Address, amount: i128, threshold: u32, expires_at: u64) -> Result<u64, Error>`
+
 - **Auth:** `requester`, who must be a group member.
 - **Errors:** `NotFound`, `NotAMember`, `GroupClosed` if the group is still
   open, `InvalidAmount`, `InsufficientGroupFunds`, `InvalidParameters` for
   an invalid threshold or expiration, and `Overflow`.
 
 #### `approve_withdrawal(approver: Address, request_id: u64) -> Result<(), Error>`
+
 - **Auth:** `approver`, who must be in the frozen group membership.
 - Adds one approval. Duplicate approvals return `AlreadyVoted`; an expired
   request returns `OperationExpired`.
 - Reaching the threshold pays the recipient and decreases the group balance.
 
 #### `reject_withdrawal(rejector: Address, request_id: u64) -> Result<(), Error>`
+
 - **Auth:** `rejector`, who must be in the frozen group membership.
 - Any group member can veto a pending request. Rejected requests cannot be
   approved.
 
 #### `withdrawal_request(request_id: u64) -> Result<GroupWithdrawalRequest, Error>`
+
 - **Auth:** none (read-only).
 - Returns the request, its recorded approvals, threshold,
   expiry, and execution/rejection status.
@@ -721,10 +937,12 @@ Shares are basis points (`u32`, out of `10_000`) keyed by member `Address`;
 see `group_split::TOTAL_BPS`.
 
 #### `group_set_shares(creator: Address, group_id: u64, shares_bps: Map<Address, u32>) -> Result<(), Error>`
+
 - **Auth:** `creator`; group must already be closed (`group_close`).
 - **Errors:** `NotFound`, `Unauthorized`, `InvalidShares` if the values
   don't sum to exactly `10_000` or a key is not a group member.
 - **Events:** [`group_shares_set`](#group_shares_set).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- group_set_shares --creator GALICE...ADDRESS --group_id 1 \
@@ -732,10 +950,12 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
 ```
 
 #### `group_settle(caller: Address, group_id: u64) -> Result<(), Error>`
+
 - **Auth:** `caller` — permissionless once shares are set.
 - **Errors:** `NotFound`, `InvalidShares` if shares were never configured,
   `Overflow` if a per-member share computation would not fit in `i128`.
 - **Events:** [`group_split_settled`](#group_split_settled), once per member.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- group_settle --caller GALICE...ADDRESS --group_id 1
@@ -752,17 +972,20 @@ passes when the yes votes are a **strict majority of all members**
 mid-vote.
 
 #### `group_set_voting_period(creator: Address, group_id: u64, seconds: u64) -> Result<(), Error>`
+
 - **Auth:** `creator`; group must exist and the caller must be its creator.
 - **Errors:** `NotFound`, `Unauthorized`.
 - Sets the voting window, in seconds, applied to proposals opened afterwards
   (`voting_ends_at = now + seconds`). `0` disables proposals for the group.
 - **Events:** [`group_voting_period_set`](#group_voting_period_set).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- group_set_voting_period --creator GALICE...ADDRESS --group_id 1 --seconds 604800
 ```
 
 #### `group_propose(proposer: Address, group_id: u64, recipient: Address, amount: i128) -> Result<u64, Error>`
+
 - **Auth:** `proposer`; must be a current member.
 - **Errors:** `InvalidAmount` if `amount <= 0`, `NotFound`, `NotAMember`,
   `GroupClosed` if the group is still open, `InvalidParameters` if no voting
@@ -770,6 +993,7 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
 - **Returns:** the new proposal id. The voting window runs until
   `now + voting_period`.
 - **Events:** [`group_proposal_created`](#group_proposal_created).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source bob --network testnet \
   -- group_propose --proposer GBOB...ADDRESS --group_id 1 \
@@ -777,18 +1001,21 @@ stellar contract invoke --id $CONTRACT_ID --source bob --network testnet \
 ```
 
 #### `group_vote(voter: Address, proposal_id: u64, approve: bool) -> Result<(), Error>`
+
 - **Auth:** `voter`; must be a current member.
 - **Errors:** `NotFound`, `NotAMember`, `ProposalAlreadyExecuted`,
   `OperationExpired` once the window has closed, `AlreadyVoted` if the member
   has already voted.
 - Each member may vote exactly once, either way, while the window is open.
 - **Events:** [`group_vote_cast`](#group_vote_cast).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source bob --network testnet \
   -- group_vote --voter GBOB...ADDRESS --proposal_id 1 --approve true
 ```
 
 #### `group_execute(caller: Address, proposal_id: u64) -> Result<bool, Error>`
+
 - **Auth:** `caller` — permissionless once the window has closed; any signed
   caller may trigger settlement. On a pass the pool pays the proposal's
   recorded recipient, never the caller.
@@ -799,15 +1026,18 @@ stellar contract invoke --id $CONTRACT_ID --source bob --network testnet \
   proposal marked executed, so a second call fails with
   `ProposalAlreadyExecuted`.
 - **Events:** [`group_proposal_executed`](#group_proposal_executed).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- group_execute --caller GALICE...ADDRESS --proposal_id 1
 ```
 
 #### `group_proposal(proposal_id: u64) -> Result<Proposal, Error>`
+
 - **Auth:** none (read-only).
 - **Errors:** `NotFound`.
 - **Events:** none.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- group_proposal --proposal_id 1
@@ -837,6 +1067,7 @@ time that has already accrued — the new setting applies from the account's
 next touch onward.
 
 #### `set_interest_rate(caller: Address, rate_bps: u32) -> Result<(), Error>`
+
 - **Auth:** current admin.
 - **Errors:** `NotInitialized`, `Unauthorized` if the caller is not the
   admin, `InvalidParameters` if `rate_bps > 10_000` (a rate above 100%).
@@ -844,46 +1075,54 @@ next touch onward.
   interest). Applies to accounts from their next touch onward; it never
   re-prices already-accrued time.
 - **Events:** [`interest_rate_set`](#interest_rate_set).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- set_interest_rate --caller GADMIN...ADDRESS --rate_bps 500
 ```
 
 #### `interest_rate_bps() -> u32`
+
 - **Auth:** none (read-only).
 - **Returns:** the current annual interest rate, in basis points. `0` means
   no interest (the default before `set_interest_rate` is ever called).
 - **Errors:** none.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- interest_rate_bps
 ```
 
 #### `set_interest_frequency(caller: Address, frequency: CompoundFrequency) -> Result<(), Error>`
+
 - **Auth:** current admin.
 - **Errors:** `NotInitialized`, `Unauthorized` if the caller is not the
   admin.
 - Sets the global compounding frequency. Applies to accounts from their next
   touch onward.
 - **Events:** [`interest_frequency_set`](#interest_frequency_set).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- set_interest_frequency --caller GADMIN...ADDRESS --frequency Monthly
 ```
 
 #### `interest_frequency() -> CompoundFrequency`
+
 - **Auth:** none (read-only).
 - **Returns:** the current compounding frequency. Defaults to `Annually`
   before `set_interest_frequency` is ever called. `CompoundFrequency` is one
   of `Daily` (365/yr), `Weekly` (52/yr), `Monthly` (12/yr), `Quarterly`
   (4/yr), `Annually` (1/yr).
 - **Errors:** none.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- interest_frequency
 ```
 
 #### `interest_deposit(owner: Address, amount: i128) -> Result<(), Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `InvalidAmount` if `amount <= 0`, `Overflow` if the resulting
   principal would not fit in `i128`, plus the vault's transfer errors.
@@ -891,12 +1130,14 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   principal first, then adds `amount`. The account adopts the latest global
   rate/frequency from this call onward.
 - **Events:** [`interest_deposit`](#interest_deposit).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- interest_deposit --owner GALICE...ADDRESS --amount 1000000000
 ```
 
 #### `interest_withdraw(owner: Address, amount: i128) -> Result<(), Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `InvalidAmount` if `amount <= 0`, `NotFound` if no account
   exists for `owner`, `InsufficientBalance` if `amount` exceeds the settled
@@ -904,12 +1145,14 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
 - Settles accrued interest into the principal first, so `amount` may draw on
   interest credited since the last touch, then transfers `amount` out.
 - **Events:** [`interest_withdraw`](#interest_withdraw).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- interest_withdraw --owner GALICE...ADDRESS --amount 500000000
 ```
 
 #### `interest_claim(owner: Address) -> Result<i128, Error>`
+
 - **Auth:** `owner`.
 - **Errors:** `NotFound`, `Overflow`.
 - **Returns:** the interest credited this call. Idempotent between
@@ -917,29 +1160,34 @@ stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   `0`. Credited interest becomes part of the principal, so it compounds on
   subsequent periods.
 - **Events:** [`interest_claimed`](#interest_claimed).
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- interest_claim --owner GALICE...ADDRESS
 ```
 
 #### `interest_account(owner: Address) -> Result<InterestAccount, Error>`
+
 - **Auth:** none (read-only).
 - **Errors:** `NotFound`.
 - **Returns:** the stored `InterestAccount` — `owner`, `principal`,
   `last_compound_at`, the snapshotted `rate_bps` and `frequency`, and
   `created_at`/`updated_at`.
 - **Events:** none.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- interest_account --owner GALICE...ADDRESS
 ```
 
 #### `interest_accrued(owner: Address) -> Result<i128, Error>`
+
 - **Auth:** none (read-only).
 - **Errors:** `NotFound`, `Overflow`.
 - **Returns:** the interest accrued but not yet credited — a read-only
   preview of what `interest_claim` would credit now.
 - **Events:** none.
+
 ```bash
 stellar contract invoke --id $CONTRACT_ID --source alice --network testnet \
   -- interest_accrued --owner GALICE...ADDRESS
@@ -959,7 +1207,7 @@ subsequent events from that contract instance.
 - **Topic names are stable identifiers.** Once shipped, a topic name is
   never renamed or reused for a different meaning.
 - **Additive changes do not bump the version:** a new topic, or a new
-  *trailing* field appended to an existing topic's data tuple, is
+  _trailing_ field appended to an existing topic's data tuple, is
   backwards-compatible — existing decoders keep working, they just ignore
   the new field.
 - **Breaking changes bump `EVENT_SCHEMA_VERSION`** and are called out in
@@ -967,7 +1215,7 @@ subsequent events from that contract instance.
   field, or changing a field's type.
 - Field order within an event's data tuple is part of the schema — decode
   positionally, not by name.
-- All events are best-effort ordering *within* a single contract
+- All events are best-effort ordering _within_ a single contract
   invocation (topic emission order matches the order described below);
   cross-invocation ordering follows ledger close order.
 
@@ -989,514 +1237,596 @@ Every event is published as `env.events().publish(topics, data)`:
 ### Topics
 
 #### `init`
+
 Topics: `(Symbol("init"),)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `admin` | `Address` | Initial admin. |
-| `token` | `Address` | SEP-41 token this vault custodies. |
-| `schema_version` | `u32` | Value of `EVENT_SCHEMA_VERSION` at deploy time. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field            | Type      | Description                                     |
+| ---------------- | --------- | ----------------------------------------------- |
+| `admin`          | `Address` | Initial admin.                                  |
+| `token`          | `Address` | SEP-41 token this vault custodies.              |
+| `schema_version` | `u32`     | Value of `EVENT_SCHEMA_VERSION` at deploy time. |
+| `timestamp`      | `u64`     | Ledger timestamp of the call.                   |
 
 #### `admin_set`
+
 Topics: `(Symbol("admin_set"),)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `previous_admin` | `Address` | Admin before rotation. |
-| `new_admin` | `Address` | Admin after rotation. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field            | Type      | Description                   |
+| ---------------- | --------- | ----------------------------- |
+| `previous_admin` | `Address` | Admin before rotation.        |
+| `new_admin`      | `Address` | Admin after rotation.         |
+| `timestamp`      | `u64`     | Ledger timestamp of the call. |
 
 #### `upgraded`
+
 Topics: `(Symbol("upgraded"),)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `caller` | `Address` | Admin who triggered the upgrade. |
+| Field           | Type         | Description                       |
+| --------------- | ------------ | --------------------------------- |
+| `caller`        | `Address`    | Admin who triggered the upgrade.  |
 | `new_wasm_hash` | `BytesN<32>` | Hash of the newly-installed Wasm. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| `timestamp`     | `u64`        | Ledger timestamp of the call.     |
 
 #### `paused`
+
 Topics: `(Symbol("paused"),)`
 
 Emitted by `pause` and by `set_paused(true)`.
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `caller` | `Address` | Admin who paused the vault. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                   |
+| ----------- | --------- | ----------------------------- |
+| `caller`    | `Address` | Admin who paused the vault.   |
+| `timestamp` | `u64`     | Ledger timestamp of the call. |
 
 #### `unpaused`
+
 Topics: `(Symbol("unpaused"),)`
 
 Emitted by `unpause` and by `set_paused(false)`.
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `caller` | `Address` | Admin who unpaused the vault. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                   |
+| ----------- | --------- | ----------------------------- |
+| `caller`    | `Address` | Admin who unpaused the vault. |
+| `timestamp` | `u64`     | Ledger timestamp of the call. |
 
 #### `deposit`
+
 Topics: `(Symbol("deposit"), owner: Address)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `owner` | `Address` | Flexible account owner. |
-| `amount` | `i128` | Amount deposited. |
-| `balance` | `i128` | Resulting account balance. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                   |
+| ----------- | --------- | ----------------------------- |
+| `owner`     | `Address` | Flexible account owner.       |
+| `amount`    | `i128`    | Amount deposited.             |
+| `balance`   | `i128`    | Resulting account balance.    |
+| `timestamp` | `u64`     | Ledger timestamp of the call. |
 
 #### `withdraw`
+
 Topics: `(Symbol("withdraw"), owner: Address)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `owner` | `Address` | Flexible account owner. |
-| `amount` | `i128` | Amount withdrawn. |
-| `balance` | `i128` | Resulting account balance. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                   |
+| ----------- | --------- | ----------------------------- |
+| `owner`     | `Address` | Flexible account owner.       |
+| `amount`    | `i128`    | Amount withdrawn.             |
+| `balance`   | `i128`    | Resulting account balance.    |
+| `timestamp` | `u64`     | Ledger timestamp of the call. |
+
+#### `delegation_granted`
+
+Topics: `(Symbol("delegation_granted"), owner: Address, delegate: Address)`
+
+| Field        | Type              | Description                                               |
+| ------------ | ----------------- | --------------------------------------------------------- |
+| `owner`      | `Address`         | Savings owner who granted this delegation.                |
+| `delegate`   | `Address`         | Authorized delegate address.                              |
+| `level`      | `PermissionLevel` | Permission level granted (`ViewOnly`, `Deposit`, `Full`). |
+| `expires_at` | `u64`             | Expiry ledger timestamp, or `0` if never expires.         |
+| `timestamp`  | `u64`             | Ledger timestamp of the call.                             |
+
+#### `delegation_updated`
+
+Topics: `(Symbol("delegation_updated"), owner: Address, delegate: Address)`
+
+| Field        | Type              | Description                                    |
+| ------------ | ----------------- | ---------------------------------------------- |
+| `owner`      | `Address`         | Savings owner.                                 |
+| `delegate`   | `Address`         | Delegate address.                              |
+| `level`      | `PermissionLevel` | New permission level.                          |
+| `expires_at` | `u64`             | New expiry timestamp, or `0` if never expires. |
+| `timestamp`  | `u64`             | Ledger timestamp of the call.                  |
+
+#### `delegation_revoked`
+
+Topics: `(Symbol("delegation_revoked"), owner: Address, delegate: Address)`
+
+| Field       | Type      | Description                   |
+| ----------- | --------- | ----------------------------- |
+| `owner`     | `Address` | Savings owner.                |
+| `delegate`  | `Address` | Revoked delegate address.     |
+| `timestamp` | `u64`     | Ledger timestamp of the call. |
 
 #### `locked_created`
+
 Topics: `(Symbol("locked_created"), owner: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | New plan id. |
-| `owner` | `Address` | Plan owner. |
-| `amount` | `i128` | Initial funded amount. |
-| `unlock_at` | `u64` | Ledger timestamp after which withdrawal is allowed. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                                         |
+| ----------- | --------- | --------------------------------------------------- |
+| `id`        | `u64`     | New plan id.                                        |
+| `owner`     | `Address` | Plan owner.                                         |
+| `amount`    | `i128`    | Initial funded amount.                              |
+| `unlock_at` | `u64`     | Ledger timestamp after which withdrawal is allowed. |
+| `timestamp` | `u64`     | Ledger timestamp of the call.                       |
 
 #### `locked_top_up`
+
 Topics: `(Symbol("locked_top_up"), owner: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Plan id. |
-| `owner` | `Address` | Plan owner. |
-| `amount` | `i128` | Amount added. |
-| `balance` | `i128` | Resulting plan balance. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                   |
+| ----------- | --------- | ----------------------------- |
+| `id`        | `u64`     | Plan id.                      |
+| `owner`     | `Address` | Plan owner.                   |
+| `amount`    | `i128`    | Amount added.                 |
+| `balance`   | `i128`    | Resulting plan balance.       |
+| `timestamp` | `u64`     | Ledger timestamp of the call. |
 
 #### `locked_withdraw`
+
 Topics: `(Symbol("locked_withdraw"), owner: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Plan id. |
-| `owner` | `Address` | Plan owner. |
-| `amount` | `i128` | Amount withdrawn. |
-| `balance` | `i128` | Resulting plan balance. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                   |
+| ----------- | --------- | ----------------------------- |
+| `id`        | `u64`     | Plan id.                      |
+| `owner`     | `Address` | Plan owner.                   |
+| `amount`    | `i128`    | Amount withdrawn.             |
+| `balance`   | `i128`    | Resulting plan balance.       |
+| `timestamp` | `u64`     | Ledger timestamp of the call. |
 
 #### `locked_early_withdraw`
+
 Topics: `(Symbol("locked_early_withdraw"), owner: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Plan id. |
-| `owner` | `Address` | Plan owner. |
-| `amount` | `i128` | Gross amount withdrawn (before penalty). |
-| `penalty` | `i128` | Penalty sent to the penalty recipient. |
-| `balance` | `i128` | Resulting plan balance. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                              |
+| ----------- | --------- | ---------------------------------------- |
+| `id`        | `u64`     | Plan id.                                 |
+| `owner`     | `Address` | Plan owner.                              |
+| `amount`    | `i128`    | Gross amount withdrawn (before penalty). |
+| `penalty`   | `i128`    | Penalty sent to the penalty recipient.   |
+| `balance`   | `i128`    | Resulting plan balance.                  |
+| `timestamp` | `u64`     | Ledger timestamp of the call.            |
 
 #### `goal_created`
+
 Topics: `(Symbol("goal_created"), owner: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | New goal id. |
-| `owner` | `Address` | Goal owner. |
-| `name` | `String` | Goal name. |
-| `target_amount` | `i128` | Target to reach. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field           | Type      | Description                   |
+| --------------- | --------- | ----------------------------- |
+| `id`            | `u64`     | New goal id.                  |
+| `owner`         | `Address` | Goal owner.                   |
+| `name`          | `String`  | Goal name.                    |
+| `target_amount` | `i128`    | Target to reach.              |
+| `timestamp`     | `u64`     | Ledger timestamp of the call. |
 
 #### `goal_contribution`
+
 Topics: `(Symbol("goal_contribution"), from: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Goal id. |
-| `from` | `Address` | Contributor. |
-| `amount` | `i128` | Amount contributed this call. |
-| `saved_amount` | `i128` | Resulting cumulative saved amount. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field          | Type      | Description                        |
+| -------------- | --------- | ---------------------------------- |
+| `id`           | `u64`     | Goal id.                           |
+| `from`         | `Address` | Contributor.                       |
+| `amount`       | `i128`    | Amount contributed this call.      |
+| `saved_amount` | `i128`    | Resulting cumulative saved amount. |
+| `timestamp`    | `u64`     | Ledger timestamp of the call.      |
 
 #### `goal_reached`
+
 Topics: `(Symbol("goal_reached"), owner: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Goal id. |
-| `owner` | `Address` | Goal owner. |
-| `saved_amount` | `i128` | Saved amount at the moment the target was crossed. |
-| `target_amount` | `i128` | Target that was reached. |
-| `timestamp` | `u64` | Ledger timestamp of the call (equals `reached_at`). |
+| Field           | Type      | Description                                         |
+| --------------- | --------- | --------------------------------------------------- |
+| `id`            | `u64`     | Goal id.                                            |
+| `owner`         | `Address` | Goal owner.                                         |
+| `saved_amount`  | `i128`    | Saved amount at the moment the target was crossed.  |
+| `target_amount` | `i128`    | Target that was reached.                            |
+| `timestamp`     | `u64`     | Ledger timestamp of the call (equals `reached_at`). |
 
 #### `goal_claimed`
+
 Topics: `(Symbol("goal_claimed"), owner: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Goal id. |
-| `owner` | `Address` | Goal owner. |
-| `amount` | `i128` | Amount transferred out (full saved balance). |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                                  |
+| ----------- | --------- | -------------------------------------------- |
+| `id`        | `u64`     | Goal id.                                     |
+| `owner`     | `Address` | Goal owner.                                  |
+| `amount`    | `i128`    | Amount transferred out (full saved balance). |
+| `timestamp` | `u64`     | Ledger timestamp of the call.                |
 
 #### `goal_split_paid`
+
 Topics: `(Symbol("goal_split_paid"), contributor: Address, id: u64)`
 
 Emitted once for each contributor paid by `goal_claim`; the payout is
 proportional to cumulative contributions, with rounding remainder assigned
 to the goal owner.
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Goal id. |
-| `contributor` | `Address` | Payout recipient. |
-| `amount` | `i128` | Amount paid to the contributor. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field         | Type      | Description                     |
+| ------------- | --------- | ------------------------------- |
+| `id`          | `u64`     | Goal id.                        |
+| `contributor` | `Address` | Payout recipient.               |
+| `amount`      | `i128`    | Amount paid to the contributor. |
+| `timestamp`   | `u64`     | Ledger timestamp of the call.   |
 
 #### `goal_auto_renew_set`
+
 Topics: `(Symbol("goal_auto_renew_set"), owner: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Goal id. |
-| `owner` | `Address` | Goal owner. |
-| `auto_renew` | `bool` | Renewal setting after the call. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field        | Type      | Description                     |
+| ------------ | --------- | ------------------------------- |
+| `id`         | `u64`     | Goal id.                        |
+| `owner`      | `Address` | Goal owner.                     |
+| `auto_renew` | `bool`    | Renewal setting after the call. |
+| `timestamp`  | `u64`     | Ledger timestamp of the call.   |
 
 #### `goal_renewed`
+
 Topics: `(Symbol("goal_renewed"), owner: Address, id: u64)`
 
 Emitted when claiming an auto-renewing goal restarts it; co-emitted with
 `goal_claimed` in the same `goal_claim` call.
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Goal id (unchanged across the restart). |
-| `owner` | `Address` | Goal owner. |
-| `target_amount` | `i128` | Target the restarted goal now saves toward. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field           | Type      | Description                                 |
+| --------------- | --------- | ------------------------------------------- |
+| `id`            | `u64`     | Goal id (unchanged across the restart).     |
+| `owner`         | `Address` | Goal owner.                                 |
+| `target_amount` | `i128`    | Target the restarted goal now saves toward. |
+| `timestamp`     | `u64`     | Ledger timestamp of the call.               |
 
 #### `group_created`
+
 Topics: `(Symbol("group_created"), creator: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | New group id. |
-| `creator` | `Address` | Group creator (first member). |
-| `name` | `String` | Group name. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                   |
+| ----------- | --------- | ----------------------------- |
+| `id`        | `u64`     | New group id.                 |
+| `creator`   | `Address` | Group creator (first member). |
+| `name`      | `String`  | Group name.                   |
+| `timestamp` | `u64`     | Ledger timestamp of the call. |
 
 #### `group_joined`
+
 Topics: `(Symbol("group_joined"), member: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Group id. |
-| `member` | `Address` | Newly joined member. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                   |
+| ----------- | --------- | ----------------------------- |
+| `id`        | `u64`     | Group id.                     |
+| `member`    | `Address` | Newly joined member.          |
+| `timestamp` | `u64`     | Ledger timestamp of the call. |
 
 #### `group_contribution`
+
 Topics: `(Symbol("group_contribution"), member: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Group id. |
-| `member` | `Address` | Contributor. |
-| `amount` | `i128` | Amount contributed this call. |
-| `balance` | `i128` | Resulting pool balance. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                   |
+| ----------- | --------- | ----------------------------- |
+| `id`        | `u64`     | Group id.                     |
+| `member`    | `Address` | Contributor.                  |
+| `amount`    | `i128`    | Amount contributed this call. |
+| `balance`   | `i128`    | Resulting pool balance.       |
+| `timestamp` | `u64`     | Ledger timestamp of the call. |
 
 #### `group_closed`
+
 Topics: `(Symbol("group_closed"), creator: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Group id. |
-| `creator` | `Address` | Group creator. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                   |
+| ----------- | --------- | ----------------------------- |
+| `id`        | `u64`     | Group id.                     |
+| `creator`   | `Address` | Group creator.                |
+| `timestamp` | `u64`     | Ledger timestamp of the call. |
 
 #### `group_payout`
+
 Topics: `(Symbol("group_payout"), member: Address, id: u64)`
 
 Emitted once per member during a single `group_payout_equal` call.
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Group id. |
-| `member` | `Address` | Member paid out. |
-| `amount` | `i128` | Amount transferred to this member. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                        |
+| ----------- | --------- | ---------------------------------- |
+| `id`        | `u64`     | Group id.                          |
+| `member`    | `Address` | Member paid out.                   |
+| `amount`    | `i128`    | Amount transferred to this member. |
+| `timestamp` | `u64`     | Ledger timestamp of the call.      |
 
 #### `group_withdrawal_requested`
+
 Topics: `(Symbol("group_withdrawal_requested"), requester: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | New withdrawal request id. |
-| `group_id` | `u64` | Group whose balance is requested. |
-| `requester` | `Address` | Group member who created the request. |
-| `recipient` | `Address` | Address to receive funds if approved. |
-| `amount` | `i128` | Amount requested. |
-| `threshold` | `u32` | Required distinct member approvals. |
-| `expires_at` | `u64` | Expiration timestamp. |
-| `timestamp` | `u64` | Request creation time. |
+| Field        | Type      | Description                           |
+| ------------ | --------- | ------------------------------------- |
+| `id`         | `u64`     | New withdrawal request id.            |
+| `group_id`   | `u64`     | Group whose balance is requested.     |
+| `requester`  | `Address` | Group member who created the request. |
+| `recipient`  | `Address` | Address to receive funds if approved. |
+| `amount`     | `i128`    | Amount requested.                     |
+| `threshold`  | `u32`     | Required distinct member approvals.   |
+| `expires_at` | `u64`     | Expiration timestamp.                 |
+| `timestamp`  | `u64`     | Request creation time.                |
 
 #### `group_withdrawal_approved`
+
 Topics: `(Symbol("group_withdrawal_approved"), approver: Address, request_id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `request_id` | `u64` | Withdrawal request id. |
-| `group_id` | `u64` | Group id. |
-| `approver` | `Address` | Member who approved. |
-| `approval_count` | `u32` | Count after this approval. |
-| `threshold` | `u32` | Required approval count. |
-| `timestamp` | `u64` | Approval time. |
+| Field            | Type      | Description                |
+| ---------------- | --------- | -------------------------- |
+| `request_id`     | `u64`     | Withdrawal request id.     |
+| `group_id`       | `u64`     | Group id.                  |
+| `approver`       | `Address` | Member who approved.       |
+| `approval_count` | `u32`     | Count after this approval. |
+| `threshold`      | `u32`     | Required approval count.   |
+| `timestamp`      | `u64`     | Approval time.             |
 
 #### `group_withdrawal_rejected`
+
 Topics: `(Symbol("group_withdrawal_rejected"), rejector: Address, request_id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `request_id` | `u64` | Rejected withdrawal request id. |
-| `group_id` | `u64` | Group id. |
-| `rejector` | `Address` | Member who rejected the request. |
-| `timestamp` | `u64` | Rejection time. |
+| Field        | Type      | Description                      |
+| ------------ | --------- | -------------------------------- |
+| `request_id` | `u64`     | Rejected withdrawal request id.  |
+| `group_id`   | `u64`     | Group id.                        |
+| `rejector`   | `Address` | Member who rejected the request. |
+| `timestamp`  | `u64`     | Rejection time.                  |
 
 #### `group_withdrawal_executed`
+
 Topics: `(Symbol("group_withdrawal_executed"), request_id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `request_id` | `u64` | Executed withdrawal request id. |
-| `group_id` | `u64` | Group id. |
-| `recipient` | `Address` | Payout recipient. |
-| `amount` | `i128` | Amount paid. |
-| `timestamp` | `u64` | Execution time. |
+| Field        | Type      | Description                     |
+| ------------ | --------- | ------------------------------- |
+| `request_id` | `u64`     | Executed withdrawal request id. |
+| `group_id`   | `u64`     | Group id.                       |
+| `recipient`  | `Address` | Payout recipient.               |
+| `amount`     | `i128`    | Amount paid.                    |
+| `timestamp`  | `u64`     | Execution time.                 |
 
 #### `group_shares_set`
+
 Topics: `(Symbol("group_shares_set"), creator: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Group id. |
-| `creator` | `Address` | Group creator. |
+| Field        | Type                | Description                                                  |
+| ------------ | ------------------- | ------------------------------------------------------------ |
+| `id`         | `u64`               | Group id.                                                    |
+| `creator`    | `Address`           | Group creator.                                               |
 | `shares_bps` | `Map<Address, u32>` | Configured per-member basis-point shares (sums to `10_000`). |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| `timestamp`  | `u64`               | Ledger timestamp of the call.                                |
 
 #### `group_split_settled`
+
 Topics: `(Symbol("group_split_settled"), member: Address, id: u64)`
 
 Emitted once per member during a single `group_settle` call.
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Group id. |
-| `member` | `Address` | Member settled. |
-| `amount` | `i128` | Amount transferred to this member (rounding remainder goes to the creator's entry). |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                                                                         |
+| ----------- | --------- | ----------------------------------------------------------------------------------- |
+| `id`        | `u64`     | Group id.                                                                           |
+| `member`    | `Address` | Member settled.                                                                     |
+| `amount`    | `i128`    | Amount transferred to this member (rounding remainder goes to the creator's entry). |
+| `timestamp` | `u64`     | Ledger timestamp of the call.                                                       |
 
 #### `group_voting_period_set`
+
 Topics: `(Symbol("group_voting_period_set"), creator: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Group id. |
-| `creator` | `Address` | Group creator. |
-| `seconds` | `u64` | Configured voting window, in seconds (`0` disables proposals). |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                                                    |
+| ----------- | --------- | -------------------------------------------------------------- |
+| `id`        | `u64`     | Group id.                                                      |
+| `creator`   | `Address` | Group creator.                                                 |
+| `seconds`   | `u64`     | Configured voting window, in seconds (`0` disables proposals). |
+| `timestamp` | `u64`     | Ledger timestamp of the call.                                  |
 
 #### `group_proposal_created`
+
 Topics: `(Symbol("group_proposal_created"), proposer: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | New proposal id. |
-| `group_id` | `u64` | Group the proposal belongs to. |
-| `recipient` | `Address` | Address paid if the proposal passes. |
-| `amount` | `i128` | Amount proposed to spend from the pool. |
-| `voting_ends_at` | `u64` | Ledger timestamp at/after which voting closes. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field            | Type      | Description                                    |
+| ---------------- | --------- | ---------------------------------------------- |
+| `id`             | `u64`     | New proposal id.                               |
+| `group_id`       | `u64`     | Group the proposal belongs to.                 |
+| `recipient`      | `Address` | Address paid if the proposal passes.           |
+| `amount`         | `i128`    | Amount proposed to spend from the pool.        |
+| `voting_ends_at` | `u64`     | Ledger timestamp at/after which voting closes. |
+| `timestamp`      | `u64`     | Ledger timestamp of the call.                  |
 
 #### `group_vote_cast`
+
 Topics: `(Symbol("group_vote_cast"), voter: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Proposal id. |
-| `group_id` | `u64` | Group the proposal belongs to. |
-| `approve` | `bool` | `true` for a yes vote, `false` for a no vote. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type   | Description                                   |
+| ----------- | ------ | --------------------------------------------- |
+| `id`        | `u64`  | Proposal id.                                  |
+| `group_id`  | `u64`  | Group the proposal belongs to.                |
+| `approve`   | `bool` | `true` for a yes vote, `false` for a no vote. |
+| `timestamp` | `u64`  | Ledger timestamp of the call.                 |
 
 #### `group_proposal_executed`
+
 Topics: `(Symbol("group_proposal_executed"), caller: Address, id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | `u64` | Proposal id. |
-| `group_id` | `u64` | Group the proposal belongs to. |
-| `passed` | `bool` | Whether the proposal cleared the majority threshold. |
-| `spent` | `i128` | Amount paid to the recipient (`0` when the proposal failed). |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type   | Description                                                  |
+| ----------- | ------ | ------------------------------------------------------------ |
+| `id`        | `u64`  | Proposal id.                                                 |
+| `group_id`  | `u64`  | Group the proposal belongs to.                               |
+| `passed`    | `bool` | Whether the proposal cleared the majority threshold.         |
+| `spent`     | `i128` | Amount paid to the recipient (`0` when the proposal failed). |
+| `timestamp` | `u64`  | Ledger timestamp of the call.                                |
 
 #### `interest_rate_set`
+
 Topics: `(Symbol("interest_rate_set"),)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `caller` | `Address` | Admin who set the rate. |
-| `rate_bps` | `u32` | New annual interest rate, in basis points. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                                |
+| ----------- | --------- | ------------------------------------------ |
+| `caller`    | `Address` | Admin who set the rate.                    |
+| `rate_bps`  | `u32`     | New annual interest rate, in basis points. |
+| `timestamp` | `u64`     | Ledger timestamp of the call.              |
 
 #### `interest_frequency_set`
+
 Topics: `(Symbol("interest_frequency_set"),)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `caller` | `Address` | Admin who set the frequency. |
-| `frequency` | `CompoundFrequency` | New compounding frequency. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type                | Description                   |
+| ----------- | ------------------- | ----------------------------- |
+| `caller`    | `Address`           | Admin who set the frequency.  |
+| `frequency` | `CompoundFrequency` | New compounding frequency.    |
+| `timestamp` | `u64`               | Ledger timestamp of the call. |
 
 #### `interest_deposit`
+
 Topics: `(Symbol("interest_deposit"), owner: Address)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `owner` | `Address` | Interest account owner. |
-| `amount` | `i128` | Amount deposited this call. |
-| `principal` | `i128` | Resulting principal (after settling accrued interest). |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                                            |
+| ----------- | --------- | ------------------------------------------------------ |
+| `owner`     | `Address` | Interest account owner.                                |
+| `amount`    | `i128`    | Amount deposited this call.                            |
+| `principal` | `i128`    | Resulting principal (after settling accrued interest). |
+| `timestamp` | `u64`     | Ledger timestamp of the call.                          |
 
 #### `interest_withdraw`
+
 Topics: `(Symbol("interest_withdraw"), owner: Address)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `owner` | `Address` | Interest account owner. |
-| `amount` | `i128` | Amount withdrawn. |
-| `principal` | `i128` | Resulting principal (after settling accrued interest). |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                                            |
+| ----------- | --------- | ------------------------------------------------------ |
+| `owner`     | `Address` | Interest account owner.                                |
+| `amount`    | `i128`    | Amount withdrawn.                                      |
+| `principal` | `i128`    | Resulting principal (after settling accrued interest). |
+| `timestamp` | `u64`     | Ledger timestamp of the call.                          |
 
 #### `interest_claimed`
+
 Topics: `(Symbol("interest_claimed"), owner: Address)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `owner` | `Address` | Interest account owner. |
-| `credited` | `i128` | Interest credited into the principal this call (`0` between periods). |
-| `principal` | `i128` | Resulting principal after crediting. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                                                           |
+| ----------- | --------- | --------------------------------------------------------------------- |
+| `owner`     | `Address` | Interest account owner.                                               |
+| `credited`  | `i128`    | Interest credited into the principal this call (`0` between periods). |
+| `principal` | `i128`    | Resulting principal after crediting.                                  |
+| `timestamp` | `u64`     | Ledger timestamp of the call.                                         |
 
 #### `RecurringDepositExecuted`
+
 Topics: `(Symbol("RecurringDepositExecuted"), owner: Address)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `owner` | `Address` | Wallet from which the recurring amount was deposited. |
-| `amount` | `i128` | Amount transferred into flexible savings. |
-| `frequency` | `RecurringFrequency` | Schedule frequency. |
-| `next_execution` | `u64` | Timestamp for the next eligible execution. |
-| `timestamp` | `u64` | Ledger timestamp of this execution. |
+| Field            | Type                 | Description                                           |
+| ---------------- | -------------------- | ----------------------------------------------------- |
+| `owner`          | `Address`            | Wallet from which the recurring amount was deposited. |
+| `amount`         | `i128`               | Amount transferred into flexible savings.             |
+| `frequency`      | `RecurringFrequency` | Schedule frequency.                                   |
+| `next_execution` | `u64`                | Timestamp for the next eligible execution.            |
+| `timestamp`      | `u64`                | Ledger timestamp of this execution.                   |
 
 #### `rollover_enabled`
+
 Topics: `(Symbol("rollover_enabled"), owner: Address, plan_id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `plan_id` | `u64` | Locked plan opted into rollover. |
-| `owner` | `Address` | Plan owner. |
-| `lock_period` | `u64` | New plan lock length in seconds (`0` = same term). |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field         | Type      | Description                                        |
+| ------------- | --------- | -------------------------------------------------- |
+| `plan_id`     | `u64`     | Locked plan opted into rollover.                   |
+| `owner`       | `Address` | Plan owner.                                        |
+| `lock_period` | `u64`     | New plan lock length in seconds (`0` = same term). |
+| `timestamp`   | `u64`     | Ledger timestamp of the call.                      |
 
 #### `rollover_disabled`
+
 Topics: `(Symbol("rollover_disabled"), owner: Address, plan_id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `plan_id` | `u64` | Locked plan opted out of rollover. |
-| `owner` | `Address` | Plan owner. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                        |
+| ----------- | --------- | ---------------------------------- |
+| `plan_id`   | `u64`     | Locked plan opted out of rollover. |
+| `owner`     | `Address` | Plan owner.                        |
+| `timestamp` | `u64`     | Ledger timestamp of the call.      |
 
 #### `VaultRolledOver`
+
 Topics: `(Symbol("VaultRolledOver"), owner: Address, old_plan_id: u64)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `old_plan_id` | `u64` | Matured plan, now closed with a zero balance. |
-| `new_plan_id` | `u64` | Newly created locked plan. |
-| `principal` | `i128` | Balance moved from the old plan. |
-| `interest` | `i128` | Interest credited from the reward pool. |
-| `new_balance` | `i128` | Opening balance of the new plan. |
-| `new_unlock_at` | `u64` | Unlock time of the new plan. |
-| `timestamp` | `u64` | Ledger timestamp of the rollover. |
+| Field           | Type   | Description                                   |
+| --------------- | ------ | --------------------------------------------- |
+| `old_plan_id`   | `u64`  | Matured plan, now closed with a zero balance. |
+| `new_plan_id`   | `u64`  | Newly created locked plan.                    |
+| `principal`     | `i128` | Balance moved from the old plan.              |
+| `interest`      | `i128` | Interest credited from the reward pool.       |
+| `new_balance`   | `i128` | Opening balance of the new plan.              |
+| `new_unlock_at` | `u64`  | Unlock time of the new plan.                  |
+| `timestamp`     | `u64`  | Ledger timestamp of the rollover.             |
 
 #### `price_oracle_set`
+
 Topics: `(Symbol("price_oracle_set"),)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `caller` | `Address` | Admin that set the oracle. |
-| `oracle` | `Address` | Oracle contract address. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type      | Description                   |
+| ----------- | --------- | ----------------------------- |
+| `caller`    | `Address` | Admin that set the oracle.    |
+| `oracle`    | `Address` | Oracle contract address.      |
+| `timestamp` | `u64`     | Ledger timestamp of the call. |
 
 #### `withdrawal_condition_set`
+
 Topics: `(Symbol("withdrawal_condition_set"), owner: Address)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `owner` | `Address` | Flexible account owner. |
-| `condition` | `WithdrawalCondition` | The condition gating the withdrawal. |
-| `amount` | `i128` | Amount to withdraw once the condition holds. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type                  | Description                                  |
+| ----------- | --------------------- | -------------------------------------------- |
+| `owner`     | `Address`             | Flexible account owner.                      |
+| `condition` | `WithdrawalCondition` | The condition gating the withdrawal.         |
+| `amount`    | `i128`                | Amount to withdraw once the condition holds. |
+| `timestamp` | `u64`                 | Ledger timestamp of the call.                |
 
 #### `withdrawal_condition_cancelled`
+
 Topics: `(Symbol("withdrawal_condition_cancelled"), owner: Address)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `owner` | `Address` | Flexible account owner. |
-| `condition` | `WithdrawalCondition` | The cancelled condition. |
-| `amount` | `i128` | The cancelled amount. |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field       | Type                  | Description                   |
+| ----------- | --------------------- | ----------------------------- |
+| `owner`     | `Address`             | Flexible account owner.       |
+| `condition` | `WithdrawalCondition` | The cancelled condition.      |
+| `amount`    | `i128`                | The cancelled amount.         |
+| `timestamp` | `u64`                 | Ledger timestamp of the call. |
 
 #### `ConditionalWithdrawal`
+
 Topics: `(Symbol("ConditionalWithdrawal"), owner: Address)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `owner` | `Address` | Owner paid by the withdrawal. |
-| `amount` | `i128` | Amount withdrawn. |
-| `condition` | `WithdrawalCondition` | The condition that was met. |
-| `observed` | `i128` | Value that satisfied it: oracle price, ledger timestamp, or balance. |
-| `new_balance` | `i128` | Flexible balance after the withdrawal. |
-| `timestamp` | `u64` | Ledger timestamp of the withdrawal. |
+| Field         | Type                  | Description                                                          |
+| ------------- | --------------------- | -------------------------------------------------------------------- |
+| `owner`       | `Address`             | Owner paid by the withdrawal.                                        |
+| `amount`      | `i128`                | Amount withdrawn.                                                    |
+| `condition`   | `WithdrawalCondition` | The condition that was met.                                          |
+| `observed`    | `i128`                | Value that satisfied it: oracle price, ledger timestamp, or balance. |
+| `new_balance` | `i128`                | Flexible balance after the withdrawal.                               |
+| `timestamp`   | `u64`                 | Ledger timestamp of the withdrawal.                                  |
 
 #### `profit_share_configured`
+
 Topics: `(Symbol("profit_share_configured"), owner: Address)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `owner` | `Address` | Interest-account owner. |
-| `stakeholders` | `Vec<Address>` | Stakeholder addresses. |
-| `shares_bps` | `Vec<u32>` | Shares in basis points, parallel to `stakeholders`; sum to 10 000. |
-| `frequency` | `DistributionFrequency` | `Daily`, `Weekly` or `Monthly`. |
-| `pending` | `bool` | `true` when this updates an existing config (applies from the next period). |
-| `timestamp` | `u64` | Ledger timestamp of the call. |
+| Field          | Type                    | Description                                                                 |
+| -------------- | ----------------------- | --------------------------------------------------------------------------- |
+| `owner`        | `Address`               | Interest-account owner.                                                     |
+| `stakeholders` | `Vec<Address>`          | Stakeholder addresses.                                                      |
+| `shares_bps`   | `Vec<u32>`              | Shares in basis points, parallel to `stakeholders`; sum to 10 000.          |
+| `frequency`    | `DistributionFrequency` | `Daily`, `Weekly` or `Monthly`.                                             |
+| `pending`      | `bool`                  | `true` when this updates an existing config (applies from the next period). |
+| `timestamp`    | `u64`                   | Ledger timestamp of the call.                                               |
 
 #### `ProfitDistributed`
+
 Topics: `(Symbol("ProfitDistributed"), owner: Address)`
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `owner` | `Address` | Interest-account owner whose interest was split. |
-| `total` | `i128` | Total paid out to stakeholders. |
-| `stakeholders` | `Vec<Address>` | Stakeholders paid this period. |
-| `amounts` | `Vec<i128>` | Amount paid to each stakeholder, parallel to `stakeholders`. |
-| `carried_forward` | `i128` | Rounding dust kept for the next period. |
-| `distribution_count` | `u32` | Number of distributions executed so far, including this one. |
-| `timestamp` | `u64` | Ledger timestamp of the distribution. |
+| Field                | Type           | Description                                                  |
+| -------------------- | -------------- | ------------------------------------------------------------ |
+| `owner`              | `Address`      | Interest-account owner whose interest was split.             |
+| `total`              | `i128`         | Total paid out to stakeholders.                              |
+| `stakeholders`       | `Vec<Address>` | Stakeholders paid this period.                               |
+| `amounts`            | `Vec<i128>`    | Amount paid to each stakeholder, parallel to `stakeholders`. |
+| `carried_forward`    | `i128`         | Rounding dust kept for the next period.                      |
+| `distribution_count` | `u32`          | Number of distributions executed so far, including this one. |
+| `timestamp`          | `u64`          | Ledger timestamp of the distribution.                        |

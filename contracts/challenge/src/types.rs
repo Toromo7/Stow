@@ -1,6 +1,6 @@
 //! Types, error codes and storage keys for the challenge contract.
 
-use soroban_sdk::{contracterror, contracttype, Address, Vec};
+use soroban_sdk::{contracterror, contracttype, Address, String, Vec};
 
 /// Contract error codes.
 ///
@@ -182,105 +182,55 @@ pub struct Participant {
     pub payout: i128,
 }
 
-/// A configured split of a challenge's reward pool.
-///
-/// Stored under [`DataKey::RewardSplit`] in persistent storage once the
-/// challenge creator has configured it; mutated in place when it is
-/// distributed.
+/// Lifecycle state of a challenge invitation.
 #[contracttype]
-#[derive(Clone, Debug, PartialEq)]
-pub struct RewardSplit {
-    /// The challenge whose prize pool this split drains.
-    pub challenge_id: u64,
-    /// Recipients of the pool, in configuration order. The last recipient
-    /// also receives the rounding remainder.
-    pub recipients: Vec<Address>,
-    /// Share of the pool per recipient, in basis points; parallel to
-    /// `recipients` and summing to exactly 10 000.
-    pub shares_bps: Vec<u32>,
-    /// Ledger timestamp of the latest (re)configuration.
-    pub configured_at: u64,
-    /// Whether [`crate::ChallengeContract::distribute_rewards`] has already
-    /// paid the pool out.
-    pub distributed: bool,
-    /// Ledger timestamp of the distribution; `0` while undistributed.
-    pub distributed_at: u64,
-    /// Total stroops paid out by the distribution.
-    pub total_paid: i128,
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum InviteStatus {
+    Pending,
+    Accepted,
 }
 
-/// A challenge's join deadline: the timestamp after which new participants
-/// may no longer join, earlier than the challenge's own deadline.
+/// An invitation to join a challenge.
 ///
-/// Stored under [`DataKey::JoinDeadline`] in persistent storage once the
-/// challenge creator has configured it; mutated in place when it is enforced.
+/// Stored under [`DataKey::Invite`] in persistent storage.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq)]
-pub struct JoinDeadline {
-    /// The challenge whose join window this deadline closes.
+pub struct Invite {
     pub challenge_id: u64,
-    /// Ledger timestamp after which joins are rejected.
-    pub deadline: u64,
-    /// Ledger timestamp of the latest (re)configuration.
-    pub set_at: u64,
-    /// Whether the deadline has taken effect (joins are closed for good).
-    pub enforced: bool,
-    /// Ledger timestamp of the enforcement; `0` while not enforced.
-    pub enforced_at: u64,
+    pub inviter: Address,
+    pub invitee: Address,
+    pub status: InviteStatus,
+    pub sent_at: u64,
+    pub accepted_at: Option<u64>,
 }
 
-/// A cancelled challenge's refund: the state created by
-/// [`crate::ChallengeContract::cancel_challenge`] and completed one claim at
-/// a time by [`crate::ChallengeContract::claim_refund`].
-///
-/// Stored under [`DataKey::Refund`] in persistent storage once the challenge
-/// creator has cancelled it; mutated in place as participants claim.
+/// Persistent state for a participant badge.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq)]
-pub struct ChallengeRefund {
-    /// The cancelled challenge whose funds this record refunds.
+pub struct BadgeState {
     pub challenge_id: u64,
-    /// Ledger timestamp of the cancellation.
-    pub cancelled_at: u64,
-    /// Participants whose stake and savings the refund covers.
-    pub participant_count: u32,
-    /// Total stroops the refund covers: every stake plus every saving.
-    pub total_refund: i128,
-    /// Participants who have claimed so far.
-    pub claimed_count: u32,
-    /// Total stroops paid out by claims so far.
-    pub refunded_amount: i128,
-    /// Whether every participant has claimed.
-    pub completed: bool,
-    /// Ledger timestamp of the completing claim; `0` until then.
-    pub completed_at: u64,
-}
-
-/// A participant's progress milestone: a savings checkpoint pinned on their
-/// own progress in a challenge.
-///
-/// Stored under [`DataKey::Milestone`] in persistent storage once the
-/// participant has pinned it; mutated in place when it is completed.
-#[contracttype]
-#[derive(Clone, Debug, PartialEq)]
-pub struct Milestone {
-    /// The challenge the milestone tracks progress in.
-    pub challenge_id: u64,
-    /// The participant whose savings the milestone watches; only they may
-    /// pin or complete it.
     pub participant: Address,
-    /// Savings threshold, in stroops, at which the milestone completes.
-    pub target: i128,
-    /// Ledger timestamp of the latest (re)pinning.
-    pub added_at: u64,
-    /// Whether the participant's savings have been observed at or past
-    /// `target` since the milestone was pinned.
-    pub completed: bool,
-    /// Ledger timestamp of the completion; `0` while uncompleted.
-    pub completed_at: u64,
-    /// The participant's total savings when the milestone completed; `0`
-    /// while uncompleted.
-    pub saved_at_completion: i128,
+    pub name: String,
+    pub awarded_by: Address,
+    pub awarded_at: u64,
+    pub revoked: bool,
+    /// Zero while active; set to the revocation timestamp otherwise.
+    pub revoked_at: u64,
+}
+
+/// Persistent pause bookkeeping for a challenge.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct PauseState {
+    pub challenge_id: u64,
+    pub paused: bool,
+    /// Ledger timestamp at which the current pause began; zero while active.
+    pub paused_at: u64,
+    /// Total seconds spent paused, used to preserve active challenge time.
+    pub total_paused: u64,
+    pub pause_count: u32,
+    /// Ledger timestamp of the most recent resume; zero before the first.
+    pub last_resumed_at: u64,
 }
 
 /// A participant cap configured by the challenge creator.

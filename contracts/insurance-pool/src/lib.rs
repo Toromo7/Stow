@@ -12,6 +12,14 @@
 //! - [`InsurancePool::file_claim`] / [`InsurancePool::process_claim`] — see [`claims`]
 //! - [`InsurancePool::stats`] / [`InsurancePool::coverage_ratio_bps`] /
 //!   [`InsurancePool::is_solvent`] — solvency tracking
+//! - [`InsurancePool::compute_solvency`] / [`InsurancePool::assert_solvent`] —
+//!   recorded solvency checks, see [`solvency`]
+//! - [`InsurancePool::set_partial_payout`] /
+//!   [`InsurancePool::execute_partial_payout`] — see [`partial_payout`]
+//! - [`InsurancePool::transfer_policy`] /
+//!   [`InsurancePool::accept_policy_transfer`] — see [`transfer`]
+//! - [`InsurancePool::escalate_claim`] / [`InsurancePool::resolve_escalation`]
+//!   — see [`escalation`]
 //!
 //! ## Solvency
 //!
@@ -22,7 +30,11 @@
 //! below the admin-configured `min_coverage_ratio_bps`.
 
 mod claims;
+mod escalation;
+mod partial_payout;
 mod premium_schedule;
+mod solvency;
+mod transfer;
 
 #[cfg(test)]
 #[path = "test/insurance_test.rs"]
@@ -32,8 +44,28 @@ mod insurance_test;
 #[path = "test/premium_schedule_test.rs"]
 mod premium_schedule_test;
 
+#[cfg(test)]
+#[path = "test/partial_payout_test.rs"]
+mod partial_payout_test;
+
+#[cfg(test)]
+#[path = "test/solvency_test.rs"]
+mod solvency_test;
+
+#[cfg(test)]
+#[path = "test/transfer_test.rs"]
+mod transfer_test;
+
+#[cfg(test)]
+#[path = "test/escalation_test.rs"]
+mod escalation_test;
+
 pub use claims::{Claim, ClaimStatus, IncidentStatus};
+pub use escalation::{Escalation, EscalationStatus, ESCALATION_WINDOW};
+pub use partial_payout::PartialPayout;
 pub use premium_schedule::ScheduledPremium;
+pub use solvency::SolvencySnapshot;
+pub use transfer::PolicyTransfer;
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, token, Address, BytesN, Env, Symbol,
@@ -83,6 +115,25 @@ pub enum Error {
     OracleUnavailable = 16,
     /// The policy cannot expire yet, or has a pending claim.
     PolicyStillActive = 17,
+    /// No partial payout has been set for the claim.
+    PayoutNotFound = 18,
+    /// The partial payout has already been paid.
+    PayoutAlreadyExecuted = 19,
+    /// No solvency snapshot has been computed yet.
+    SolvencyNotComputed = 20,
+    /// The pool is below its minimum coverage ratio.
+    PoolInsolvent = 21,
+    /// The policy has no pending transfer.
+    TransferNotFound = 22,
+    /// Only rejected claims can be escalated.
+    ClaimNotRejected = 23,
+    /// The claim was rejected too long ago to be escalated.
+    EscalationWindowClosed = 24,
+    /// The claim has already been escalated.
+    AlreadyEscalated = 25,
+    EscalationNotFound = 26,
+    /// The escalation has already been upheld or overturned.
+    EscalationAlreadyResolved = 27,
 }
 
 #[contracttype]
@@ -148,6 +199,16 @@ pub(crate) enum DataKey {
     PendingClaim(u64),
     /// Scheduled premium payment by policy id (persistent).
     ScheduledPremium(u64),
+    /// Partial payout by claim id (persistent).
+    PartialPayout(u64),
+    /// Latest solvency snapshot (persistent).
+    Solvency,
+    /// Pending policy transfer by policy id (persistent).
+    PolicyTransfer(u64),
+    /// Claim escalation by claim id (persistent).
+    Escalation(u64),
+    /// Id of the claim with an open escalation on a policy, if any.
+    OpenEscalation(u64),
 }
 
 // ── Storage helpers ────────────────────────────────────────────────────────
@@ -208,7 +269,7 @@ pub(crate) fn save_policy(env: &Env, policy: &Policy) {
 }
 
 /// `balance * 10_000 / coverage`, or `None` when nothing is covered.
-fn ratio_bps(balance: i128, coverage: i128) -> Option<i128> {
+pub(crate) fn ratio_bps(balance: i128, coverage: i128) -> Option<i128> {
     if coverage <= 0 {
         return None;
     }
@@ -231,7 +292,7 @@ pub(crate) fn meets_min_ratio(
     Ok(lhs >= rhs)
 }
 
-fn require_admin(env: &Env, caller: &Address) -> Result<PoolConfig, Error> {
+pub(crate) fn require_admin(env: &Env, caller: &Address) -> Result<PoolConfig, Error> {
     let config = config(env)?;
     caller.require_auth();
     if *caller != config.admin {
@@ -458,6 +519,10 @@ impl InsurancePool {
                 .storage()
                 .persistent()
                 .has(&DataKey::PendingClaim(policy_id))
+            || env
+                .storage()
+                .persistent()
+                .has(&DataKey::OpenEscalation(policy_id))
         {
             return Err(Error::PolicyStillActive);
         }
@@ -542,5 +607,101 @@ impl InsurancePool {
         policy_id: u64,
     ) -> Result<ScheduledPremium, Error> {
         premium_schedule::pay_scheduled_premium(&env, caller, policy_id)
+    }
+
+    // --- claim partial payout (see `partial_payout.rs`) ----------------------
+
+    /// Admin: settle a pending claim for `payout_bps` (`1..10_000`) of the
+    /// claimed amount. Replaces any earlier, unexecuted partial payout.
+    pub fn set_partial_payout(
+        env: Env,
+        caller: Address,
+        claim_id: u64,
+        payout_bps: u32,
+    ) -> Result<PartialPayout, Error> {
+        partial_payout::set_partial_payout(&env, caller, claim_id, payout_bps)
+    }
+
+    /// Admin or claim holder: pay a configured partial payout and settle
+    /// the claim.
+    pub fn execute_partial_payout(
+        env: Env,
+        caller: Address,
+        claim_id: u64,
+    ) -> Result<PartialPayout, Error> {
+        partial_payout::execute_partial_payout(&env, caller, claim_id)
+    }
+
+    pub fn partial_payout(env: Env, claim_id: u64) -> Result<PartialPayout, Error> {
+        partial_payout::get_partial_payout(&env, claim_id)
+    }
+
+    // --- pool solvency check (see `solvency.rs`) -----------------------------
+
+    /// Admin: compute and store a solvency snapshot.
+    pub fn compute_solvency(env: Env, caller: Address) -> Result<SolvencySnapshot, Error> {
+        solvency::compute_solvency(&env, caller)
+    }
+
+    /// Fail with `PoolInsolvent` unless the pool currently meets its
+    /// minimum coverage ratio; returns the live figures. Permissionless.
+    pub fn assert_solvent(env: Env) -> Result<SolvencySnapshot, Error> {
+        solvency::assert_solvent(&env)
+    }
+
+    /// The latest stored solvency snapshot.
+    pub fn solvency(env: Env) -> Result<SolvencySnapshot, Error> {
+        solvency::get_solvency(&env)
+    }
+
+    // --- policy transfer (see `transfer.rs`) ---------------------------------
+
+    /// Holder: offer `policy_id` to `to`. Completed by `accept_policy_transfer`.
+    pub fn transfer_policy(
+        env: Env,
+        holder: Address,
+        policy_id: u64,
+        to: Address,
+    ) -> Result<PolicyTransfer, Error> {
+        transfer::transfer_policy(&env, holder, policy_id, to)
+    }
+
+    /// Recipient: accept a pending transfer and become the policy's holder.
+    pub fn accept_policy_transfer(
+        env: Env,
+        new_holder: Address,
+        policy_id: u64,
+    ) -> Result<Policy, Error> {
+        transfer::accept_policy_transfer(&env, new_holder, policy_id)
+    }
+
+    pub fn policy_transfer(env: Env, policy_id: u64) -> Result<PolicyTransfer, Error> {
+        transfer::get_policy_transfer(&env, policy_id)
+    }
+
+    // --- claim dispute escalation (see `escalation.rs`) ----------------------
+
+    /// Claim holder: dispute a rejected claim within `ESCALATION_WINDOW`.
+    pub fn escalate_claim(
+        env: Env,
+        holder: Address,
+        claim_id: u64,
+        reason: BytesN<32>,
+    ) -> Result<Escalation, Error> {
+        escalation::escalate_claim(&env, holder, claim_id, reason)
+    }
+
+    /// Admin: uphold the rejection, or overturn it and pay the claim.
+    pub fn resolve_escalation(
+        env: Env,
+        caller: Address,
+        claim_id: u64,
+        overturn: bool,
+    ) -> Result<Escalation, Error> {
+        escalation::resolve_escalation(&env, caller, claim_id, overturn)
+    }
+
+    pub fn escalation(env: Env, claim_id: u64) -> Result<Escalation, Error> {
+        escalation::get_escalation(&env, claim_id)
     }
 }

@@ -17,14 +17,14 @@ use crate::{BoostNft, BoostNftClient, Error, NftData, Tier};
 // ---------------------------------------------------------------------------
 
 /// Register the contract and return a client.
-fn setup(env: &Env) -> BoostNftClient {
+fn setup(env: &Env) -> BoostNftClient<'_> {
     let id = env.register(BoostNft, ());
     BoostNftClient::new(env, &id)
 }
 
 /// Initialize a fresh contract with `admin` and `minter`, returning the
 /// client.
-fn init(env: &Env, admin: &Address, minter: &Address) -> BoostNftClient {
+fn init<'a>(env: &'a Env, admin: &Address, minter: &Address) -> BoostNftClient<'a> {
     let client = setup(env);
     client.initialize(admin, minter);
     client
@@ -355,7 +355,7 @@ fn token_unknown_rejected() {
     let client = init(&env, &admin, &minter);
 
     let result = client.try_token(&999);
-    assert_eq!(result, Err(Ok(Error::NotFound)));
+    assert!(matches!(result, Err(Ok(Error::NotFound))));
 }
 
 // ---------------------------------------------------------------------------

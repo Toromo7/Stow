@@ -42,6 +42,9 @@ mod conditional_test;
 #[path = "test/roundup_test.rs"]
 mod roundup_test;
 
+#[path = "test/delegation_test.rs"]
+mod delegation_test;
+
 #[contract]
 struct ReentrantToken;
 

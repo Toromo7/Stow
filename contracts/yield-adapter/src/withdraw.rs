@@ -71,6 +71,14 @@ pub fn request_withdraw(env: &Env, owner: Address, shares: i128) -> Result<u64, 
     owner.require_auth();
     admin::require_not_paused(env)?;
 
+    create_request(env, owner, shares)
+}
+
+/// Burn `shares` from `owner`'s position and create a `WithdrawRequest`.
+/// Shared by `request_withdraw` and `withdraw_queue::process_withdrawal_queue`;
+/// callers are responsible for authorization and the pause check. Same
+/// errors and event as `request_withdraw`.
+pub(crate) fn create_request(env: &Env, owner: Address, shares: i128) -> Result<u64, Error> {
     if shares <= 0 {
         return Err(Error::InvalidAmount);
     }

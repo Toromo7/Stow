@@ -6,7 +6,12 @@ import { InterestRateHistory } from '../entities/interest-rate-history.entity';
 import { OracleData } from '../entities/oracle-data.entity';
 import { Balance } from '../../savings/entities/balance.entity';
 import { RateCalculatorService } from './rate-calculator.service';
-import { CurrentInterestRateDto, InterestRateHistoryDto, UtilizationMetricsDto } from '../dto/interest-rate-response.dto';
+import { TierInterestRateService } from './tier-interest-rate.service';
+import {
+  CurrentInterestRateDto,
+  InterestRateHistoryDto,
+  UtilizationMetricsDto,
+} from '../dto/interest-rate-response.dto';
 
 /**
  * Manages interest rate configurations and calculations.
@@ -26,6 +31,7 @@ export class InterestRateService {
     @InjectRepository(Balance)
     private readonly balanceRepository: Repository<Balance>,
     private readonly rateCalculator: RateCalculatorService,
+    private readonly tierInterestRateService: TierInterestRateService,
   ) {}
 
   /**
@@ -37,7 +43,9 @@ export class InterestRateService {
     });
 
     if (!config) {
-      throw new NotFoundException('No active interest rate configuration found');
+      throw new NotFoundException(
+        'No active interest rate configuration found',
+      );
     }
 
     return config;
@@ -61,7 +69,9 @@ export class InterestRateService {
   /**
    * Lists all configurations, optionally filtered by active status.
    */
-  async listConfigs(activeOnly: boolean = false): Promise<InterestRateConfig[]> {
+  async listConfigs(
+    activeOnly: boolean = false,
+  ): Promise<InterestRateConfig[]> {
     const query = this.configRepository.createQueryBuilder('config');
 
     if (activeOnly) {
@@ -104,12 +114,18 @@ export class InterestRateService {
       ...(data.base_rate !== undefined && {
         base_rate: data.base_rate.toString(),
       }),
-      ...(data.min_rate !== undefined && { min_rate: data.min_rate.toString() }),
-      ...(data.max_rate !== undefined && { max_rate: data.max_rate.toString() }),
+      ...(data.min_rate !== undefined && {
+        min_rate: data.min_rate.toString(),
+      }),
+      ...(data.max_rate !== undefined && {
+        max_rate: data.max_rate.toString(),
+      }),
       ...(data.optimal_utilization !== undefined && {
         optimal_utilization: data.optimal_utilization.toString(),
       }),
-      ...(data.slope_up !== undefined && { slope_up: data.slope_up.toString() }),
+      ...(data.slope_up !== undefined && {
+        slope_up: data.slope_up.toString(),
+      }),
       ...(data.slope_down !== undefined && {
         slope_down: data.slope_down.toString(),
       }),
@@ -204,8 +220,7 @@ export class InterestRateService {
     const optimalUtil = Number(config.optimal_utilization);
     const utilizationAboveOptimal =
       utilization > optimalUtil ? utilization - optimalUtil : null;
-    const headroomToMax =
-      (1 - utilization) * 100; /* percentage */
+    const headroomToMax = (1 - utilization) * 100; /* percentage */
 
     return {
       current_utilization: utilization.toFixed(4),
@@ -302,5 +317,97 @@ export class InterestRateService {
     // For now, assume a fixed utilization for demonstration
     const totalDeposits = await this.getTotalDeposits();
     return (totalDeposits * 35n) / 100n; // 35% utilization baseline
+  }
+
+  /**
+   * Calculate tier-adjusted interest rate for a specific user.
+   * Combines base rate calculation with user's tier bonuses.
+   */
+  async calculateTierAdjustedRate(
+    userAccount: string,
+    configId?: string,
+  ): Promise<{
+    base_apy: string;
+    tier_bonus_apy: string;
+    tier_multiplier: string;
+    effective_apy: string;
+    tier_name: string;
+  }> {
+    // Get base rate
+    const config = configId
+      ? await this.getConfig(configId)
+      : await this.getActiveConfig();
+
+    const currentRateInfo = await this.calculateCurrentRate(config.id);
+    const baseApy = currentRateInfo.apy;
+
+    // Apply tier adjustments
+    const tierAdjustedRate =
+      await this.tierInterestRateService.calculateTierAdjustedRate(
+        userAccount,
+        baseApy,
+      );
+
+    return {
+      base_apy: tierAdjustedRate.base_apy,
+      tier_bonus_apy: tierAdjustedRate.tier_bonus_apy,
+      tier_multiplier: tierAdjustedRate.tier_multiplier,
+      effective_apy: tierAdjustedRate.effective_apy,
+      tier_name: tierAdjustedRate.tier_name,
+    };
+  }
+
+  /**
+   * Get current rate with optional tier adjustment for a specific user.
+   */
+  async getCurrentRateForUser(userAccount?: string): Promise<
+    CurrentInterestRateDto & {
+      tier_adjusted?: {
+        tier_name: string;
+        tier_bonus_apy: string;
+        tier_multiplier: string;
+        effective_apy: string;
+      };
+    }
+  > {
+    const baseRate = await this.getCurrentRate();
+
+    // If user account provided, include tier adjustment
+    if (userAccount) {
+      try {
+        const tierAdjusted = await this.calculateTierAdjustedRate(userAccount);
+        return {
+          ...baseRate,
+          tier_adjusted: {
+            tier_name: tierAdjusted.tier_name,
+            tier_bonus_apy: tierAdjusted.tier_bonus_apy,
+            tier_multiplier: tierAdjusted.tier_multiplier,
+            effective_apy: tierAdjusted.effective_apy,
+          },
+        };
+      } catch (error) {
+        this.logger.warn(
+          `Could not calculate tier adjustment for ${userAccount}: ${error.message}`,
+        );
+      }
+    }
+
+    return baseRate;
+  }
+
+  /**
+   * Update user's tier assignment when balance changes.
+   * Should be called after deposits, withdrawals, or interest accrual.
+   */
+  async updateUserTierOnBalanceChange(userAccount: string): Promise<void> {
+    try {
+      await this.tierInterestRateService.updateUserTier(userAccount);
+      this.logger.log(`Updated tier for ${userAccount}`);
+    } catch (error) {
+      this.logger.error(
+        `Failed to update tier for ${userAccount}: ${error.message}`,
+      );
+      // Don't throw - tier update failure shouldn't block deposits/withdrawals
+    }
   }
 }

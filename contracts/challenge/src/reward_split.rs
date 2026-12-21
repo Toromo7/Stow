@@ -26,6 +26,7 @@ use crate::{
     bump, extend_instance_ttl, finalize, load_challenge, save_challenge, ChallengeStatus,
     BPS_DENOMINATOR,
 };
+use crate::pause;
 
 /// 100% of the pool, in basis points. Shares must sum to exactly this.
 pub const TOTAL_SHARE_BPS: u32 = 10_000;
@@ -145,6 +146,7 @@ pub fn validate(recipients: &Vec<Address>, shares_bps: &Vec<u32>) -> Result<(), 
 /// - [`Error::SplitNotConfigured`]       if no split was configured.
 /// - [`Error::SplitAlreadyDistributed`]  if the pool was already paid out.
 /// - [`Error::Overflow`]                 on arithmetic overflow.
+/// - [`Error::ChallengePaused`]          if the challenge is paused.
 pub fn distribute(env: &Env, caller: Address, challenge_id: u64) -> Result<i128, Error> {
     extend_instance_ttl(env);
     caller.require_auth();

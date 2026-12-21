@@ -5,6 +5,7 @@ use soroban_sdk::{Address, BytesN, Env};
 use crate::error::Error;
 use crate::events;
 use crate::fees;
+use crate::pause;
 use crate::storage::{self, extend_instance_ttl};
 use crate::types::DataKey;
 
@@ -239,12 +240,14 @@ pub fn set_paused(env: &Env, caller: Address, paused: bool) -> Result<(), Error>
     Ok(())
 }
 
-/// Whether the contract is currently paused. Defaults to `false` if unset.
+/// Whether the contract is currently paused — either via `set_paused` or
+/// the adapter pause switch (`pause::pause_adapter`). Defaults to `false`.
 pub fn is_paused(env: &Env) -> bool {
     env.storage()
         .instance()
         .get(&DataKey::Paused)
         .unwrap_or(false)
+        || pause::is_adapter_paused(env)
 }
 
 /// Guard for mutating entrypoints: returns `Error::Paused` while paused.

@@ -386,9 +386,13 @@ impl BoostNft {
     /// The number of tokens currently held by `owner`.
     pub fn balance_of(env: Env, owner: Address) -> u64 {
         let key = DataKey::OwnerTokens(owner);
-        let list: Vec<u64> = env.storage().persistent().get(&key).unwrap_or(Vec::new(&env));
-        extend_persistent_ttl(&env, &key);
-        u64::from(list.len())
+        match env.storage().persistent().get::<_, Vec<u64>>(&key) {
+            Some(list) => {
+                extend_persistent_ttl(&env, &key);
+                u64::from(list.len())
+            }
+            None => 0,
+        }
     }
 
     /// The tier carried by `token_id`.

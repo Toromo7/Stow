@@ -41,6 +41,10 @@ reading the stub bodies.
 | `harvest` | `harvest`, `apply_performance_fee`, `check_harvest_interval` | one issue each |
 | `fees` | `validate_fee_bps`, `fees_accrued`, `withdraw_fees` | fee cap validation, fee sweep |
 | `circuit_breaker` | `emergency_withdraw_all` | one issue |
+| `routing` | `add_strategy`, `route_deposit`, `get_routes` | #759 |
+| `emergency_exit` | `trigger_emergency_exit`, `complete_emergency_exit`, `get_emergency_exit` | #760 |
+| `reinvest` | `set_reinvest`, `reinvest_yield`, `is_reinvest_enabled`, `total_reinvested` | #761 |
+| `performance` | `record_performance`, `get_performance` | #762 |
 | `events` | typed publishers | one issue per event topic |
 | `test` | integration tests | one issue per `#[ignore]`d test |
 
@@ -166,6 +170,17 @@ see [`src/error.rs`](src/error.rs) for the full, stable error enum.
 | **Fees** | `fees_accrued()` | none (read) | none | Accrued performance fees awaiting sweep. |
 | | `withdraw_fees(caller)` | permissionless | `NoFeesAccrued`, `NotInitialized` | Sweep accrued fees to the treasury address. |
 | **Circuit Breaker** | `emergency_withdraw_all(caller)` | admin | `Unauthorized`, `StrategyNotFound` | Emergency pull of all deployed funds back to idle balance. |
+| **Routing** | `add_strategy(caller, strategy_id, weight_bps)` | admin | `Unauthorized`, `StrategyNotFound`, `StrategyInEmergencyExit`, `InvalidRouteWeight`, `TooManyRoutes` | Add/update a weighted route (total weight ≤ 10 000 bps, ≤ 10 routes). Emits `strategy_added`. |
+| | `route_deposit(amount)` | none (read) | `InvalidAmount`, `NoRoutes` | Split `amount` across routable strategies by weight. Emits `deposit_routed`. |
+| | `get_routes()` | none (read) | none | The configured route table. |
+| **Emergency Exit** | `trigger_emergency_exit(caller, strategy_id)` | admin | `Unauthorized`, `StrategyNotFound`, `EmergencyExitAlreadyTriggered` | Flag a strategy for exit; it is excluded from routing. Emits `emergency_exit_triggered`. |
+| | `complete_emergency_exit(caller, strategy_id)` | admin | `Unauthorized`, `StrategyNotFound`, `EmergencyExitNotTriggered`, `StrategyCallFailed` | Pull funds out (if active) and clear it as active. Emits `emergency_exit_completed`. |
+| | `get_emergency_exit(strategy_id)` | none (read) | `EmergencyExitNotTriggered` | Latest exit record for a strategy. |
+| **Reinvest** | `set_reinvest(caller, enabled)` | admin | `Unauthorized`, `ReinvestUnchanged` | Toggle yield reinvestment. Emits `reinvest_toggled`. |
+| | `reinvest_yield(caller, amount)` | admin | `Unauthorized`, `Paused`, `ReinvestDisabled`, `InvalidAmount`, `StrategyNotFound`, `InsufficientBalance`, `StrategyCapExceeded` | Deploy free idle funds into the active strategy. Emits `yield_reinvested`. |
+| | `is_reinvest_enabled()` / `total_reinvested()` | none (read) | none | Reinvest flag and running total. |
+| **Performance** | `record_performance(caller, strategy_id, principal, period_yield)` | admin | `Unauthorized`, `StrategyNotFound`, `InvalidPerformance` | Record a period's yield/loss. Emits `performance_recorded`. |
+| | `get_performance(strategy_id)` | none (read) | `StrategyNotFound`, `PerformanceNotFound` | Running performance record. Emits `performance_queried`. |
 
 ---
 
