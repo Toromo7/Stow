@@ -2,7 +2,9 @@
 
 use soroban_sdk::{symbol_short, Address, Env};
 
-use crate::{bump, load_challenge, load_participant, save_participant, DataKey, Error, BPS_DENOMINATOR};
+use crate::{
+    bump, load_challenge, load_participant, save_participant, DataKey, Error, BPS_DENOMINATOR,
+};
 
 /// Configure the dropout penalty (in basis points, `0..=10_000`) for a
 /// challenge.
@@ -63,8 +65,8 @@ pub fn apply_dropout_penalty(
         .ok_or(Error::NotFound)?;
     bump(env, &key);
 
-    let mut p = load_participant(env, challenge_id, participant.clone())
-        .ok_or(Error::NotAParticipant)?;
+    let mut p =
+        load_participant(env, challenge_id, participant.clone()).ok_or(Error::NotAParticipant)?;
 
     if p.settled {
         return Err(Error::AlreadySettled);
@@ -76,10 +78,7 @@ pub fn apply_dropout_penalty(
         .ok_or(Error::Overflow)?
         / BPS_DENOMINATOR;
 
-    p.stake = p
-        .stake
-        .checked_sub(penalty_amount)
-        .ok_or(Error::Overflow)?;
+    p.stake = p.stake.checked_sub(penalty_amount).ok_or(Error::Overflow)?;
     save_participant(env, challenge_id, &p);
 
     env.events().publish(

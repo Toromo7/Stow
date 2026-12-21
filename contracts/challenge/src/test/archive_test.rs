@@ -369,10 +369,10 @@ fn multiple_challenges_can_be_archived_independently() {
     let creator2 = Address::generate(&c.env);
 
     let id1 = c.create_closed_challenge(&creator1);
-    
+
     // Reset time for second challenge
     c.env.ledger().with_mut(|l| l.timestamp = START);
-    
+
     let id2 = c.create_closed_challenge(&creator2);
 
     // Archive both

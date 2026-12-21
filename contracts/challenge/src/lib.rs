@@ -30,6 +30,19 @@
 //! taken and everyone gets their stake and savings back.
 
 mod archive;
+mod cancel_refund;
+mod categories;
+mod deadline;
+mod difficulty;
+mod disputes;
+mod dropout;
+mod entry_fee;
+mod leaderboard;
+mod milestones;
+mod participant_cap;
+mod recurring;
+mod referral;
+mod reward_split;
 mod types;
 mod winner;
 
@@ -45,7 +58,7 @@ mod challenge_test;
 #[path = "test/archive_test.rs"]
 mod archive_test;
 
-use soroban_sdk::{contract, contractimpl, symbol_short, token, Address, Env, Vec};
+use soroban_sdk::{contract, contractimpl, symbol_short, token, Address, Env, String, Vec};
 
 #[cfg(test)]
 #[path = "test/referral_test.rs"]
@@ -56,18 +69,48 @@ mod referral_test;
 mod recurring_test;
 
 #[cfg(test)]
+#[path = "test/categories_test.rs"]
+mod categories_test;
+#[cfg(test)]
+#[path = "test/deadline_test.rs"]
+mod deadline_test;
+#[cfg(test)]
+#[path = "test/difficulty_test.rs"]
+mod difficulty_test;
+#[cfg(test)]
 #[path = "test/disputes_test.rs"]
 mod disputes_test;
+#[cfg(test)]
+#[path = "test/dropout_test.rs"]
+mod dropout_test;
+#[cfg(test)]
+#[path = "test/entry_fee_test.rs"]
+mod entry_fee_test;
+#[cfg(test)]
+#[path = "test/leaderboard_test.rs"]
+mod leaderboard_test;
+#[cfg(test)]
+#[path = "test/milestones_test.rs"]
+mod milestones_test;
+#[cfg(test)]
+#[path = "test/participant_cap_test.rs"]
+mod participant_cap_test;
+#[cfg(test)]
+#[path = "test/reward_split_test.rs"]
+mod reward_split_test;
+#[cfg(test)]
+#[path = "test/winner_test.rs"]
+mod winner_test;
 
-use soroban_sdk::{contract, contractimpl, symbol_short, token, Address, Env, String, Vec};
-
+pub use crate::difficulty::Difficulty;
 pub use crate::disputes::{Dispute, DisputeStatus};
 pub use crate::recurring::RecurrenceSchedule;
 pub use crate::referral::ReferralEntry;
 pub use crate::reward_split::{MAX_SPLIT_RECIPIENTS, TOTAL_SHARE_BPS};
 pub use crate::types::{
-    Challenge, ChallengeConfig, ChallengeKind, ChallengeRefund, ChallengeStatus, DataKey, Error,
-    JoinDeadline, Milestone, Participant, RewardSplit,
+    Challenge, ChallengeConfig, ChallengeKind, ChallengeRefund, ChallengeStatus, DataKey,
+    EntryFeeState, Error, JoinDeadline, LeaderboardEntry, Milestone, Participant, ParticipantCap,
+    RewardSplit,
 };
 
 /// Most participants a single challenge can hold. Settlement walks the
@@ -198,6 +241,9 @@ impl ChallengeContract {
         if challenge.participant_count >= challenge.config.max_participants {
             return Err(Error::ChallengeFull);
         }
+        if participant_cap::is_full(&env, challenge_id, &challenge) {
+            return Err(Error::ChallengeFull);
+        }
 
         let stake = challenge.config.entry_fee;
         let fee_key = DataKey::EntryFee(challenge_id);
@@ -244,6 +290,7 @@ impl ChallengeContract {
 
         challenge.participant_count += 1;
         save_challenge(&env, &challenge);
+        let _ = participant_cap::check(&env, challenge_id);
 
         env.events().publish(
             (symbol_short!("challenge"), symbol_short!("joined")),
@@ -446,11 +493,7 @@ impl ChallengeContract {
 
     /// Transfer accrued entry fees from the contract to the challenge creator.
     /// Returns the amount collected. Emits `EntryFeeCollected`.
-    pub fn collect_entry_fee(
-        env: Env,
-        creator: Address,
-        challenge_id: u64,
-    ) -> Result<i128, Error> {
+    pub fn collect_entry_fee(env: Env, creator: Address, challenge_id: u64) -> Result<i128, Error> {
         entry_fee::collect(&env, creator, challenge_id)
     }
 
@@ -505,11 +548,7 @@ impl ChallengeContract {
     /// - [`Error::ChallengeClosed`]           if the challenge is fully settled.
     /// - [`Error::ChallengeEnded`]            if the deadline has passed.
     /// - [`Error::Overflow`]                  on arithmetic overflow.
-    pub fn cancel_challenge(
-        env: Env,
-        creator: Address,
-        challenge_id: u64,
-    ) -> Result<(), Error> {
+    pub fn cancel_challenge(env: Env, creator: Address, challenge_id: u64) -> Result<(), Error> {
         cancel_refund::cancel(&env, creator, challenge_id)
     }
 
@@ -576,6 +615,143 @@ impl ChallengeContract {
     /// Read a challenge's join deadline, if one is configured.
     pub fn get_join_deadline(env: Env, challenge_id: u64) -> Option<JoinDeadline> {
         deadline::get(&env, challenge_id)
+    }
+
+    pub fn add_category(
+        env: Env,
+        caller: Address,
+        challenge_id: u64,
+        tag: String,
+    ) -> Result<Vec<String>, Error> {
+        categories::add_category(&env, caller, challenge_id, tag)
+    }
+
+    pub fn remove_category(
+        env: Env,
+        caller: Address,
+        challenge_id: u64,
+        tag: String,
+    ) -> Result<Vec<String>, Error> {
+        categories::remove_category(&env, caller, challenge_id, tag)
+    }
+
+    pub fn set_difficulty(
+        env: Env,
+        caller: Address,
+        challenge_id: u64,
+        difficulty: Difficulty,
+    ) -> Result<Difficulty, Error> {
+        difficulty::set_difficulty(&env, caller, challenge_id, difficulty)
+    }
+
+    pub fn get_difficulty(env: Env, challenge_id: u64) -> Result<Difficulty, Error> {
+        difficulty::get_difficulty(&env, challenge_id)
+    }
+
+    pub fn set_dropout_penalty(
+        env: Env,
+        caller: Address,
+        challenge_id: u64,
+        penalty_bps: u32,
+    ) -> Result<u32, Error> {
+        dropout::set_dropout_penalty(&env, caller, challenge_id, penalty_bps)
+    }
+
+    pub fn apply_dropout_penalty(
+        env: Env,
+        caller: Address,
+        challenge_id: u64,
+        participant: Address,
+    ) -> Result<i128, Error> {
+        dropout::apply_dropout_penalty(&env, caller, challenge_id, participant)
+    }
+
+    pub fn set_recurrence(
+        env: Env,
+        caller: Address,
+        challenge_id: u64,
+        interval_seconds: u64,
+        max_rounds: u32,
+    ) -> Result<RecurrenceSchedule, Error> {
+        recurring::set_recurrence(&env, caller, challenge_id, interval_seconds, max_rounds)
+    }
+
+    pub fn trigger_next_round(
+        env: Env,
+        caller: Address,
+        challenge_id: u64,
+    ) -> Result<RecurrenceSchedule, Error> {
+        recurring::trigger_next_round(&env, caller, challenge_id)
+    }
+
+    pub fn register_referral(
+        env: Env,
+        referrer: Address,
+        challenge_id: u64,
+        referee: Address,
+        bonus: i128,
+    ) -> Result<ReferralEntry, Error> {
+        referral::register_referral(&env, referrer, challenge_id, referee, bonus)
+    }
+
+    pub fn credit_referral(
+        env: Env,
+        caller: Address,
+        challenge_id: u64,
+        referee: Address,
+    ) -> Result<ReferralEntry, Error> {
+        referral::credit_referral(&env, caller, challenge_id, referee)
+    }
+
+    pub fn raise_dispute(
+        env: Env,
+        caller: Address,
+        challenge_id: u64,
+        reason: String,
+    ) -> Result<Dispute, Error> {
+        disputes::raise_dispute(&env, caller, challenge_id, reason)
+    }
+
+    pub fn resolve_dispute(
+        env: Env,
+        caller: Address,
+        challenge_id: u64,
+        upheld: bool,
+    ) -> Result<Dispute, Error> {
+        disputes::resolve_dispute(&env, caller, challenge_id, upheld)
+    }
+
+    pub fn select_winner(
+        env: Env,
+        caller: Address,
+        challenge_id: u64,
+        winner: Address,
+    ) -> Result<Address, Error> {
+        winner::select_winner(&env, caller, challenge_id, winner)
+    }
+
+    pub fn get_winner(env: Env, challenge_id: u64) -> Result<Address, Error> {
+        winner::get_winner(&env, challenge_id)
+    }
+
+    /// Configure or update a challenge's participant cap.
+    pub fn set_participant_cap(
+        env: Env,
+        caller: Address,
+        challenge_id: u64,
+        limit: u32,
+    ) -> Result<(), Error> {
+        participant_cap::set(&env, caller, challenge_id, limit)
+    }
+
+    /// Check the configured participant cap and whether it has been reached.
+    pub fn check_participant_cap(env: Env, challenge_id: u64) -> Result<bool, Error> {
+        participant_cap::check(&env, challenge_id)
+    }
+
+    /// Read the configured participant cap, if one exists.
+    pub fn get_participant_cap(env: Env, challenge_id: u64) -> Option<ParticipantCap> {
+        participant_cap::get(&env, challenge_id)
     }
 
     /// Pin (or re-pin) a progress milestone on the caller's own savings in a

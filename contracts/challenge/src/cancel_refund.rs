@@ -19,8 +19,8 @@ use soroban_sdk::{token, Address, Env, Symbol};
 
 use crate::types::{ChallengeRefund, DataKey, Error};
 use crate::{
-    bump, extend_instance_ttl, load_challenge, load_participant, load_participants,
-    save_challenge, save_participant, ChallengeStatus,
+    bump, extend_instance_ttl, load_challenge, load_participant, load_participants, save_challenge,
+    save_participant, ChallengeStatus,
 };
 
 /// Cancel a challenge and initiate the refund of every participant's stake
@@ -51,6 +51,7 @@ pub fn cancel(env: &Env, creator: Address, challenge_id: u64) -> Result<(), Erro
         ChallengeStatus::Cancelled => return Err(Error::ChallengeAlreadyCancelled),
         ChallengeStatus::Settling => return Err(Error::ChallengeEnded),
         ChallengeStatus::Closed => return Err(Error::ChallengeClosed),
+        ChallengeStatus::Archived => return Err(Error::ChallengeClosed),
     }
     // Settlement opens at the deadline; past it the outcome path owns the
     // challenge and there is nothing left to cancel.
@@ -117,11 +118,7 @@ pub fn cancel(env: &Env, creator: Address, challenge_id: u64) -> Result<(), Erro
 /// - [`Error::NotAParticipant`]     if `participant` did not join.
 /// - [`Error::RefundAlreadyClaimed`] if `participant` already claimed.
 /// - [`Error::Overflow`]            on arithmetic overflow.
-pub fn claim(
-    env: &Env,
-    participant: Address,
-    challenge_id: u64,
-) -> Result<ChallengeRefund, Error> {
+pub fn claim(env: &Env, participant: Address, challenge_id: u64) -> Result<ChallengeRefund, Error> {
     extend_instance_ttl(env);
     participant.require_auth();
 
@@ -134,8 +131,8 @@ pub fn claim(
         .ok_or(Error::RefundNotConfigured)?;
     bump(env, &key);
 
-    let mut p = load_participant(env, challenge_id, participant.clone())
-        .ok_or(Error::NotAParticipant)?;
+    let mut p =
+        load_participant(env, challenge_id, participant.clone()).ok_or(Error::NotAParticipant)?;
     // A settled participant of a cancelled challenge is precisely one whose
     // refund was already paid; `payout` holds the amount.
     if p.settled {
@@ -156,10 +153,7 @@ pub fn claim(
     save_participant(env, challenge_id, &p);
 
     let now = env.ledger().timestamp();
-    record.claimed_count = record
-        .claimed_count
-        .checked_add(1)
-        .ok_or(Error::Overflow)?;
+    record.claimed_count = record.claimed_count.checked_add(1).ok_or(Error::Overflow)?;
     record.refunded_amount = record
         .refunded_amount
         .checked_add(amount)

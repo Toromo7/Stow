@@ -5,9 +5,7 @@ extern crate std;
 use soroban_sdk::testutils::{Address as _, Events as _, Ledger};
 use soroban_sdk::{Address, Env, String};
 
-use crate::{
-    ChallengeConfig, ChallengeContract, ChallengeContractClient, ChallengeKind, Error,
-};
+use crate::{ChallengeConfig, ChallengeContract, ChallengeContractClient, ChallengeKind, Error};
 
 const DAY: u64 = 86_400;
 const START: u64 = 1_000_000;

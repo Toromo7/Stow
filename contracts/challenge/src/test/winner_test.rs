@@ -5,9 +5,7 @@ extern crate std;
 use soroban_sdk::testutils::{Address as _, Events as _, Ledger};
 use soroban_sdk::{token, Address, Env};
 
-use crate::{
-    ChallengeConfig, ChallengeContract, ChallengeContractClient, ChallengeKind, Error,
-};
+use crate::{ChallengeConfig, ChallengeContract, ChallengeContractClient, ChallengeKind, Error};
 
 const DAY: u64 = 86_400;
 const START: u64 = 1_000_000;
@@ -38,7 +36,7 @@ fn setup<'a>() -> (Env, ChallengeContractClient<'a>, Address, Address, u64) {
         max_participants: 10,
     };
     let id = client.create_challenge(&creator, &config);
-    client.join(&id, &alice);
+    client.join(&alice, &id);
     (env, client, creator, alice, id)
 }
 

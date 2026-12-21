@@ -4,8 +4,7 @@ use soroban_sdk::{Address, Env, Symbol, Vec};
 
 use crate::types::{DataKey, Error, LeaderboardEntry};
 use crate::{
-    bump, extend_instance_ttl, load_challenge, load_participant, load_participants,
-    ChallengeStatus,
+    bump, extend_instance_ttl, load_challenge, load_participant, load_participants, ChallengeStatus,
 };
 
 /// Initialize a joined participant's leaderboard entry with a score of zero.
@@ -51,10 +50,7 @@ pub fn update(
 
     let key = DataKey::Score(challenge_id, participant.clone());
     let previous: Option<LeaderboardEntry> = env.storage().persistent().get(&key);
-    let previous_score = previous
-        .as_ref()
-        .map(|entry| entry.score)
-        .unwrap_or(0);
+    let previous_score = previous.as_ref().map(|entry| entry.score).unwrap_or(0);
     let entry = LeaderboardEntry {
         challenge_id,
         participant: participant.clone(),

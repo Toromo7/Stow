@@ -37,6 +37,34 @@ pub enum Error {
     AlreadyArchived = 13,
     /// The challenge cannot be restored (not in Archived state or not authorized).
     CannotRestore = 14,
+    /// The caller is not authorized to perform the operation.
+    Unauthorized = 15,
+    /// The challenge is closed or otherwise cannot accept the operation.
+    ChallengeClosed = 16,
+    /// The challenge has already been cancelled.
+    ChallengeAlreadyCancelled = 17,
+    /// No cancellation refund has been configured.
+    RefundNotConfigured = 18,
+    /// The participant has already claimed the cancellation refund.
+    RefundAlreadyClaimed = 19,
+    /// The join deadline has already taken effect.
+    DeadlineAlreadyEnforced = 20,
+    /// No join deadline is configured.
+    DeadlineNotSet = 21,
+    /// No entry fee is configured.
+    EntryFeeNotConfigured = 22,
+    /// A leaderboard score is negative.
+    InvalidScore = 23,
+    /// A reward split is malformed.
+    InvalidSplit = 24,
+    /// The reward pool split has already been distributed.
+    SplitAlreadyDistributed = 25,
+    /// No reward pool split is configured.
+    SplitNotConfigured = 26,
+    /// The participant milestone is already completed.
+    MilestoneAlreadyCompleted = 27,
+    /// No milestone is pinned for the participant.
+    MilestoneNotFound = 28,
 }
 
 /// How a participant's success is measured. The unit of
@@ -69,6 +97,8 @@ pub enum ChallengeStatus {
     Closed,
     /// Challenge has been archived by the creator; can be restored.
     Archived,
+    /// Challenge was cancelled and is being refunded.
+    Cancelled,
 }
 
 /// Parameters for [`crate::ChallengeContract::create_challenge`].
@@ -253,6 +283,38 @@ pub struct Milestone {
     pub saved_at_completion: i128,
 }
 
+/// A participant cap configured by the challenge creator.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct ParticipantCap {
+    pub challenge_id: u64,
+    pub limit: u32,
+    pub set_at: u64,
+    pub reached: bool,
+    pub reached_at: u64,
+}
+
+/// A configured additional entry fee.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct EntryFeeState {
+    pub challenge_id: u64,
+    pub amount: i128,
+    pub accrued: i128,
+    pub total_collected: i128,
+    pub configured_at: u64,
+}
+
+/// One participant's leaderboard entry.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct LeaderboardEntry {
+    pub challenge_id: u64,
+    pub participant: Address,
+    pub score: i128,
+    pub updated_at: u64,
+}
+
 /// Storage keys.
 #[contracttype]
 #[derive(Clone)]
@@ -267,4 +329,32 @@ pub enum DataKey {
     Participant(u64, Address),
     /// Archived [`Challenge`] by id (persistent).
     ArchivedChallenge(u64),
+    /// Participant cap for a challenge (persistent).
+    ParticipantCap(u64),
+    /// Additional entry fee state for a challenge (persistent).
+    EntryFee(u64),
+    /// Reward split state for a challenge (persistent).
+    RewardSplit(u64),
+    /// Join deadline state for a challenge (persistent).
+    JoinDeadline(u64),
+    /// Cancellation refund state for a challenge (persistent).
+    Refund(u64),
+    /// Milestone state for a challenge and participant (persistent).
+    Milestone(u64, Address),
+    /// Category tags for a challenge (persistent).
+    Categories(u64),
+    /// Leaderboard score for a challenge and participant (persistent).
+    Score(u64, Address),
+    /// Recurrence schedule for a challenge (persistent).
+    Recurrence(u64),
+    /// Referral entry for a challenge and referee (persistent).
+    Referral(u64, Address),
+    /// Dispute for a challenge (persistent).
+    Dispute(u64),
+    /// Difficulty tier for a challenge (persistent).
+    Difficulty(u64),
+    /// Dropout penalty in basis points for a challenge (persistent).
+    DropoutPenalty(u64),
+    /// Manual winner for a challenge (persistent).
+    Winner(u64),
 }

@@ -42,8 +42,7 @@ pub fn set(env: &Env, creator: Address, challenge_id: u64, deadline: u64) -> Res
     // A closed challenge has already refunded or paid out everything, a
     // cancelled one belongs to the refund path, and either way the join
     // window is gone.
-    if challenge.status == ChallengeStatus::Closed
-        || challenge.status == ChallengeStatus::Cancelled
+    if challenge.status == ChallengeStatus::Closed || challenge.status == ChallengeStatus::Cancelled
     {
         return Err(Error::ChallengeClosed);
     }

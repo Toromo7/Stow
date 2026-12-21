@@ -485,7 +485,9 @@ fn zero_penalty_returns_full_stake_to_losers() {
 #[test]
 fn consistency_target_exactly_met_at_deadline() {
     let c = setup();
-    let id = c.create(&c.config(ChallengeKind::Consistency, 7));
+    let mut config = c.config(ChallengeKind::Consistency, 7);
+    config.min_participants = 1;
+    let id = c.create(&config);
     let alice = c.joined(id, 10_000);
 
     // Make deposits across exactly 7 distinct periods (days 0-6)
@@ -539,7 +541,9 @@ fn settle_handles_participant_with_no_deposits() {
 fn growth_rate_with_zero_first_deposit_handled_correctly() {
     let c = setup();
     // Target 5000 basis points = 50% growth
-    let id = c.create(&c.config(ChallengeKind::GrowthRate, 5_000));
+    let mut config = c.config(ChallengeKind::GrowthRate, 5_000);
+    config.min_participants = 1;
+    let id = c.create(&config);
     let participant = c.joined(id, 10_000);
 
     // Making deposits in a valid sequence
@@ -659,7 +663,7 @@ fn settle_all_participants_in_different_order() {
     // 2 losers, each penalized 200, total pool = 400
     let p3_payout = c.client.settle(&id, &p3);
     assert_eq!(p3_payout, STAKE - 200 + 300);
-    assert_eq!(c.client.get_challenge(&id).prize_pool, 200);
+    assert_eq!(c.client.get_challenge(&id).prize_pool, 400);
 
     let p1_payout = c.client.settle(&id, &p1);
     assert_eq!(p1_payout, STAKE - 200 + 500);
@@ -710,7 +714,9 @@ fn growth_rate_with_minimal_growth_just_below_target() {
 #[test]
 fn consistency_challenge_with_deposits_at_period_boundaries() {
     let c = setup();
-    let id = c.create(&c.config(ChallengeKind::Consistency, 3));
+    let mut config = c.config(ChallengeKind::Consistency, 3);
+    config.min_participants = 1;
+    let id = c.create(&config);
     let alice = c.joined(id, 10_000);
 
     // Deposit at the very start of period 0

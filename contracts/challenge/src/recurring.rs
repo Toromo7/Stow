@@ -96,8 +96,10 @@ pub fn trigger_next_round(
     env.storage().persistent().set(&key, &schedule);
     bump(env, &key);
 
-    env.events()
-        .publish((symbol_short!("rnd_trg"), challenge_id), schedule.current_round);
+    env.events().publish(
+        (symbol_short!("rnd_trg"), challenge_id),
+        schedule.current_round,
+    );
 
     Ok(schedule)
 }

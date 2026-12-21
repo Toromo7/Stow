@@ -63,8 +63,7 @@ pub fn configure(
     // A closed challenge has already refunded or paid out everything, and
     // a cancelled one belongs to the refund path; in both cases there is no
     // pool left to split.
-    if challenge.status == ChallengeStatus::Closed
-        || challenge.status == ChallengeStatus::Cancelled
+    if challenge.status == ChallengeStatus::Closed || challenge.status == ChallengeStatus::Cancelled
     {
         return Err(Error::ChallengeClosed);
     }

@@ -5,9 +5,7 @@ extern crate std;
 use soroban_sdk::testutils::{Address as _, Events as _, Ledger};
 use soroban_sdk::{token, Address, Env, Symbol, TryFromVal};
 
-use crate::{
-    ChallengeConfig, ChallengeContract, ChallengeContractClient, ChallengeKind, Error,
-};
+use crate::{ChallengeConfig, ChallengeContract, ChallengeContractClient, ChallengeKind, Error};
 
 const START: u64 = 1_000_000;
 const STAKE: i128 = 1_000;
@@ -54,7 +52,9 @@ impl Ctx<'_> {
                     .get(0)
                     .and_then(|value| Symbol::try_from_val(&self.env, &value).ok())
                     == Some(event_name.clone())
-                && topics.get(1).and_then(|value| u64::try_from_val(&self.env, &value).ok())
+                && topics
+                    .get(1)
+                    .and_then(|value| u64::try_from_val(&self.env, &value).ok())
                     == Some(challenge_id)
         })
     }
@@ -139,7 +139,8 @@ fn invalid_fee_and_late_configuration_are_rejected() {
     );
     c.client.set_entry_fee(&creator, &challenge_id, &250);
     assert_eq!(
-        c.client.try_set_entry_fee(&creator, &challenge_id, &i128::MAX),
+        c.client
+            .try_set_entry_fee(&creator, &challenge_id, &i128::MAX),
         Err(Ok(Error::Overflow))
     );
 

@@ -176,7 +176,8 @@ fn only_the_creator_may_set_a_join_deadline() {
     );
     assert!(c.client.get_join_deadline(&id).is_none());
 
-    c.client.set_join_deadline(&creator, &id, &(START + 2 * DAY));
+    c.client
+        .set_join_deadline(&creator, &id, &(START + 2 * DAY));
     assert!(c.client.get_join_deadline(&id).is_some());
 }
 
@@ -266,7 +267,8 @@ fn check_deadline_reports_and_completes_the_state() {
     let c = setup();
     let id = c.create(&c.config());
     let creator = c.client.get_challenge(&id).creator;
-    c.client.set_join_deadline(&creator, &id, &(START + 2 * DAY));
+    c.client
+        .set_join_deadline(&creator, &id, &(START + 2 * DAY));
 
     // Before the timestamp: reported, but not completed.
     let deadline = c.client.check_deadline(&id);
@@ -347,7 +349,8 @@ fn joins_stay_open_until_a_set_deadline_passes() {
     let c = setup();
     let id = c.create(&c.config());
     let creator = c.client.get_challenge(&id).creator;
-    c.client.set_join_deadline(&creator, &id, &(START + 2 * DAY));
+    c.client
+        .set_join_deadline(&creator, &id, &(START + 2 * DAY));
 
     // The deadline alone does not close anything while it is still ahead.
     c.advance(DAY);

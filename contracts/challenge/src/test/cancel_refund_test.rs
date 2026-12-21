@@ -235,10 +235,7 @@ fn invalid_cancellations_are_rejected() {
     // Fully settled.
     c.client.settle(&id3, &alice);
     c.client.settle(&id3, &bob);
-    assert_eq!(
-        c.client.get_challenge(&id3).status,
-        ChallengeStatus::Closed
-    );
+    assert_eq!(c.client.get_challenge(&id3).status, ChallengeStatus::Closed);
     assert_eq!(
         c.client.try_cancel_challenge(&creator3, &id3),
         Err(Ok(Error::ChallengeClosed))

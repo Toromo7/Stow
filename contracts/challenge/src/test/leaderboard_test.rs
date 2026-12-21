@@ -5,9 +5,7 @@ extern crate std;
 use soroban_sdk::testutils::{Address as _, Events as _, Ledger};
 use soroban_sdk::{token, Address, Env, Symbol, TryFromVal};
 
-use crate::{
-    ChallengeConfig, ChallengeContract, ChallengeContractClient, ChallengeKind, Error,
-};
+use crate::{ChallengeConfig, ChallengeContract, ChallengeContractClient, ChallengeKind, Error};
 
 const START: u64 = 1_000_000;
 
@@ -60,7 +58,9 @@ impl Ctx<'_> {
                     .get(0)
                     .and_then(|value| Symbol::try_from_val(&self.env, &value).ok())
                     == Some(event_name.clone())
-                && topics.get(1).and_then(|value| u64::try_from_val(&self.env, &value).ok())
+                && topics
+                    .get(1)
+                    .and_then(|value| u64::try_from_val(&self.env, &value).ok())
                     == Some(challenge_id)
         })
     }
@@ -74,8 +74,7 @@ fn creator_updates_persisted_score_and_leaderboard_query_emits_event() {
     let first = c.join(challenge_id);
     let second = c.join(challenge_id);
 
-    c.client
-        .update_score(&creator, &challenge_id, &first, &500);
+    c.client.update_score(&creator, &challenge_id, &first, &500);
     assert!(c.emitted("ScoreUpdated", challenge_id));
     c.client
         .update_score(&creator, &challenge_id, &second, &1_000);
@@ -123,15 +122,16 @@ fn equal_scores_keep_join_order_and_updates_stop_after_deadline() {
     let first = c.join(challenge_id);
     let second = c.join(challenge_id);
 
-    c.client
-        .update_score(&creator, &challenge_id, &first, &100);
+    c.client.update_score(&creator, &challenge_id, &first, &100);
     c.client
         .update_score(&creator, &challenge_id, &second, &100);
     let leaderboard = c.client.get_leaderboard(&challenge_id);
     assert_eq!(leaderboard.get(0).unwrap().participant, first);
     assert_eq!(leaderboard.get(1).unwrap().participant, second);
 
-    c.env.ledger().with_mut(|ledger| ledger.timestamp = START + 86_400);
+    c.env
+        .ledger()
+        .with_mut(|ledger| ledger.timestamp = START + 86_400);
     assert_eq!(
         c.client
             .try_update_score(&creator, &challenge_id, &first, &200),
@@ -142,8 +142,5 @@ fn equal_scores_keep_join_order_and_updates_stop_after_deadline() {
 #[test]
 fn unknown_challenge_leaderboard_is_rejected() {
     let c = setup();
-    assert_eq!(
-        c.client.try_get_leaderboard(&999),
-        Err(Ok(Error::NotFound))
-    );
+    assert_eq!(c.client.try_get_leaderboard(&999), Err(Ok(Error::NotFound)));
 }

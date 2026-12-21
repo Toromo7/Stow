@@ -56,6 +56,7 @@ pub fn add(
         ChallengeStatus::Open => {}
         ChallengeStatus::Cancelled => return Err(Error::ChallengeAlreadyCancelled),
         ChallengeStatus::Settling | ChallengeStatus::Closed => return Err(Error::ChallengeEnded),
+        ChallengeStatus::Archived => return Err(Error::ChallengeEnded),
     }
     // A milestone tracks progress as it happens; once the deadline has
     // passed there is nothing left to check off.
@@ -132,6 +133,7 @@ pub fn complete(
         ChallengeStatus::Open | ChallengeStatus::Settling => {}
         ChallengeStatus::Cancelled => return Err(Error::ChallengeAlreadyCancelled),
         ChallengeStatus::Closed => return Err(Error::ChallengeClosed),
+        ChallengeStatus::Archived => return Err(Error::ChallengeClosed),
     }
 
     let key = DataKey::Milestone(challenge_id, participant.clone());

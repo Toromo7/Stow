@@ -49,8 +49,10 @@ pub fn register_referral(
     env.storage().persistent().set(&key, &entry);
     bump(env, &key);
 
-    env.events()
-        .publish((symbol_short!("ref_reg"), challenge_id), (referrer, referee));
+    env.events().publish(
+        (symbol_short!("ref_reg"), challenge_id),
+        (referrer, referee),
+    );
 
     Ok(entry)
 }
@@ -87,8 +89,10 @@ pub fn credit_referral(
     env.storage().persistent().set(&key, &entry);
     bump(env, &key);
 
-    env.events()
-        .publish((symbol_short!("ref_crd"), challenge_id), (referee, entry.bonus));
+    env.events().publish(
+        (symbol_short!("ref_crd"), challenge_id),
+        (referee, entry.bonus),
+    );
 
     Ok(entry)
 }
